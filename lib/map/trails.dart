@@ -1,0 +1,383 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
+
+import '../core/geo.dart';
+import '../core/slope.dart';
+import 'map_source.dart';
+import 'tile_store.dart';
+
+/// Tipi di tracciato, ciascuno con colore e tratto propri: si distinguono
+/// anche senza vedere bene i colori.
+enum TrailKind {
+  paved('Strada asfaltata', Color(0xFFFFEB3B), .8, casing: Color(0xFF424242)),
+  dirtRoad('Strada non asfaltata', Color(0xFFFF6D00), 1.0),
+  muleTrack('Mulattiera, tratturo', Color(0xFFB71C1C), .9),
+  path('Sentiero', Color(0xFFD500F9), .8);
+
+  const TrailKind(
+    this.label,
+    this.color,
+    this.widthFactor, {
+    this.casing = const Color(0xD9FFFFFF),
+  });
+  final String label;
+  final Color color;
+  final double widthFactor;
+
+  /// Colore del bordo.
+  final Color casing;
+
+  /// Lunghezze di tratto e spazio, in multipli dello spessore.
+  List<double>? get dashes => switch (this) {
+    TrailKind.paved || TrailKind.dirtRoad => null,
+    TrailKind.muleTrack => const [5, 2.2],
+    TrailKind.path => const [1.8, 1.8],
+  };
+
+  static TrailKind? fromCode(String code) {
+    if (code.startsWith('ASSE1')) return TrailKind.paved;
+    if (code.startsWith('ASSE2')) return TrailKind.dirtRoad;
+    if (code.startsWith('2215')) return TrailKind.muleTrack;
+    if (code.startsWith('221306')) return TrailKind.path;
+    return null;
+  }
+}
+
+/// Un tracciato con i suoi tratti per pendenza (vuoti per le strade asfaltate).
+typedef TrailLine = ({
+  TrailKind kind,
+  List<LatLng> points,
+  List<GradeSection> sections,
+});
+
+/// Colori della difficoltà; grigio chiaro se la quota non è nota.
+Color gradeColor(Grade? g) => switch (g) {
+  Grade.easy => const Color(0xFF2E9E3F),
+  Grade.medium => const Color(0xFFFFEB3B),
+  Grade.hard => const Color(0xFFE53935),
+  Grade.extreme => const Color(0xFF000000),
+  null => const Color(0xFFB0BEC5),
+};
+
+/// Livello delle celle in cui sono divisi i tracciati.
+const trailCellZoom = 13;
+
+/// Dati grezzi di una cella, dal disco o dalla rete.
+///
+/// Il portale restituisce al massimo 2000 elementi: se la cella ne ha di più
+/// si passa alle quattro sottocelle, così nessun tracciato va perso.
+Future<List<Uint8List>> fetchTrailBodies(
+  TileStore store,
+  TileId cell, {
+  bool Function()? cancelled,
+}) async {
+  final b = await store.get(MapSource.trails, cell, cancelled: cancelled);
+  if (cell.z >= 17 || !_isPartial(b)) return [b];
+  return [
+    for (final c in cell.children)
+      ...await fetchTrailBodies(store, c, cancelled: cancelled),
+  ];
+}
+
+Future<List<TrailLine>> loadTrails(
+  TileStore store,
+  TileId cell, {
+  bool Function()? cancelled,
+}) async => compute(_parse, (
+  await fetchTrailBodies(store, cell, cancelled: cancelled),
+  cell,
+));
+
+bool _isPartial(Uint8List b) {
+  bool has(Iterable<int> part) =>
+      String.fromCharCodes(part)
+          .replaceAll(' ', '')
+          .contains('"exceededTransferLimit":true');
+  return has(b.take(1500)) || has(b.skip(b.length > 200 ? b.length - 200 : 0));
+}
+
+List<TrailLine> _parse((List<Uint8List>, TileId) input) =>
+    parseTrails(input.$1.map(utf8.decode), input.$2);
+
+/// Estrae i tracciati che iniziano dentro [cell]. Quelli a cavallo di più celle
+/// arrivano in tutte: assegnarli a una sola evita di disegnarli due volte.
+List<TrailLine> parseTrails(Iterable<String> bodies, TileId cell) {
+  final seen = <Object?>{};
+  final byKind = {for (final k in TrailKind.values) k: <List<TrackPoint>>[]};
+  for (final body in bodies) {
+    final json = jsonDecode(body) as Map<String, dynamic>;
+    for (final f in json['features'] as List<dynamic>? ?? const []) {
+      final a =
+          (f as Map<String, dynamic>)['attributes'] as Map<String, dynamic>;
+      final kind = TrailKind.fromCode('${a['tipo']}');
+      final paths = (f['geometry'] as Map<String, dynamic>?)?['paths'];
+      if (kind == null || paths == null || !seen.add(a['objectid'])) continue;
+      for (final p in paths as List<dynamic>) {
+        final pts = [
+          for (final c in (p as List<dynamic>).cast<List<dynamic>>())
+            TrackPoint(
+              LatLng((c[1] as num).toDouble(), (c[0] as num).toDouble()),
+              ele: _elevation(c),
+            ),
+        ];
+        if (pts.length > 1 && tileAt(pts.first.pos, cell.z) == cell) {
+          byKind[kind]!.add(pts);
+        }
+      }
+    }
+  }
+  return [
+    for (final e in byKind.entries)
+      for (final l in stitch(e.value, (p) => p.pos))
+        (
+          kind: e.key,
+          points: [for (final p in l) p.pos],
+          sections: e.key == TrailKind.paved ? const [] : gradeSections(l),
+        ),
+  ];
+}
+
+/// Quota del vertice; zero esatto significa "non rilevata".
+double? _elevation(List<dynamic> c) {
+  if (c.length < 3) return null;
+  final z = (c[2] as num?)?.toDouble();
+  return z == null || z == 0 || !z.isFinite ? null : z;
+}
+
+/// Unisce i segmenti consecutivi, dove a un estremo se ne toccano solo due:
+/// il tratteggio resta regolare e le linee da disegnare sono molte meno.
+List<List<T>> stitch<T>(List<List<T>> lines, LatLng Function(T) pos) {
+  final ends = <LatLng, List<int>>{};
+  for (var i = 0; i < lines.length; i++) {
+    (ends[pos(lines[i].first)] ??= []).add(i);
+    (ends[pos(lines[i].last)] ??= []).add(i);
+  }
+  final used = List.filled(lines.length, false);
+  final out = <List<T>>[];
+
+  List<T> extend(List<T> line) {
+    while (true) {
+      final end = pos(line.last);
+      final at = ends[end]!;
+      if (at.length != 2) return line;
+      final next = used[at[0]] ? at[1] : at[0];
+      if (used[next]) return line;
+      used[next] = true;
+      final n = lines[next];
+      line.addAll(pos(n.first) == end ? n.skip(1) : n.reversed.skip(1));
+    }
+  }
+
+  for (var i = 0; i < lines.length; i++) {
+    if (used[i]) continue;
+    used[i] = true;
+    final forward = extend(List.of(lines[i]));
+    out.add(extend(forward.reversed.toList()));
+  }
+  return out;
+}
+
+/// Disegna sterrati, mulattiere e sentieri nell'area visibile.
+class TrailsLayer extends StatefulWidget {
+  const TrailsLayer({super.key, required this.store, this.bySlope = false});
+  final TileStore store;
+
+  /// Colora sterrati e sentieri per difficoltà anziché per tipo.
+  final bool bySlope;
+
+  /// Sotto questo zoom le linee sarebbero un groviglio illeggibile.
+  static const minZoom = 13.0;
+
+  @override
+  State<TrailsLayer> createState() => _TrailsLayerState();
+}
+
+class _TrailsLayerState extends State<TrailsLayer> {
+  static const _maxCells = 48;
+  final _cells = <TileId, List<TrailLine>>{};
+  final _loading = <TileId>{};
+  var _wanted = <TileId>{};
+  Timer? _retry;
+  List<Polyline>? _lines;
+  double? _linesWidth;
+
+  @override
+  void didUpdateWidget(TrailsLayer old) {
+    super.didUpdateWidget(old);
+    if (old.bySlope != widget.bySlope) _lines = null;
+  }
+
+  @override
+  void dispose() {
+    _retry?.cancel();
+    super.dispose();
+  }
+
+  void _request(Set<TileId> wanted) {
+    if (!setEquals(wanted, _wanted)) {
+      _wanted = wanted;
+      _lines = null;
+    }
+    for (final c in wanted) {
+      if (!_cells.containsKey(c) && _loading.add(c)) unawaited(_load(c));
+    }
+  }
+
+  Future<void> _load(TileId c) async {
+    try {
+      final lines = await loadTrails(
+        widget.store,
+        c,
+        cancelled: () => !mounted || !_wanted.contains(c),
+      );
+      if (!mounted) return;
+      _cells[c] = lines;
+      if (_cells.length > _maxCells) {
+        _cells.removeWhere(
+          (k, _) => _cells.length > _maxCells && !_wanted.contains(k),
+        );
+      }
+      setState(() => _lines = null);
+    } on TileCancelled {
+      // Uscita dallo schermo: si ricaricherà se torna visibile.
+    } catch (_) {
+      if (!mounted) return;
+      _retry ??= Timer(const Duration(seconds: 20), () {
+        _retry = null;
+        if (mounted) setState(() {});
+      });
+      await Future<void>.delayed(const Duration(seconds: 15));
+    } finally {
+      _loading.remove(c);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final camera = MapCamera.of(context);
+    if (camera.zoom < TrailsLayer.minZoom) return const SizedBox.shrink();
+    final b = camera.visibleBounds;
+    final mLat = (b.north - b.south) * .1, mLon = (b.east - b.west) * .1;
+    _request(
+      tilesIn(
+        GeoBox(b.south - mLat, b.west - mLon, b.north + mLat, b.east + mLon),
+        trailCellZoom,
+      ).toSet(),
+    );
+
+    // Più spesse avvicinandosi, a scatti di mezzo livello.
+    final step = (camera.zoom * 2).round() / 2;
+    final width = (2.2 + (step - 13) * .9).clamp(2.2, 7.0);
+    if (_lines == null || _linesWidth != width) {
+      _linesWidth = width;
+      _lines = [
+        // I sentieri sotto, le strade sopra.
+        for (final k in TrailKind.values.reversed)
+          // Da lontano solo le strade: con i sentieri è un groviglio.
+          if (step >= 14 || k.dashes == null)
+            for (final c in _wanted)
+              for (final l in _cells[c] ?? const <TrailLine>[])
+                if (l.kind == k) ..._polylines(l, width * k.widthFactor),
+      ];
+    }
+    return PolylineLayer(polylines: _lines!, simplificationTolerance: .5);
+  }
+
+  Iterable<Polyline> _polylines(TrailLine l, double w) sync* {
+    if (!widget.bySlope) {
+      yield _polyline(l.kind, l.points, l.kind.color, l.kind.casing, w);
+    } else if (l.kind == TrailKind.paved) {
+      yield _polyline(
+        l.kind,
+        l.points,
+        const Color(0xFF9E9E9E),
+        l.kind.casing,
+        w * .8,
+      );
+    } else {
+      for (final s in l.sections) {
+        yield _polyline(
+          l.kind,
+          s.points,
+          gradeColor(s.grade),
+          gradeCasing(s.grade),
+          w,
+        );
+      }
+    }
+  }
+
+  Polyline _polyline(
+    TrailKind kind,
+    List<LatLng> points,
+    Color color,
+    Color casing,
+    double w,
+  ) => Polyline(
+    points: points,
+    color: color,
+    strokeWidth: w,
+    borderColor: casing,
+    borderStrokeWidth: w * .5,
+    pattern: switch (kind.dashes) {
+      null => const StrokePattern.solid(),
+      final d => StrokePattern.dashed(segments: [for (final x in d) x * w]),
+    },
+  );
+}
+
+/// Il giallo ha bisogno di un bordo scuro per staccare dalla carta chiara.
+Color gradeCasing(Grade? g) =>
+    g == Grade.medium ? const Color(0xFF424242) : const Color(0xD9FFFFFF);
+
+/// Campione del tratto, per la legenda.
+class TrailSwatch extends StatelessWidget {
+  TrailSwatch.kind(TrailKind k, {super.key, bool neutral = false})
+    : color = neutral ? const Color(0xFF9E9E9E) : k.color,
+      casing = k.casing,
+      dashes = k.dashes;
+  TrailSwatch.grade(Grade g, {super.key})
+    : color = gradeColor(g),
+      casing = gradeCasing(g),
+      dashes = null;
+  final Color color, casing;
+  final List<double>? dashes;
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(size: const Size(64, 14), painter: _SwatchPainter(this));
+}
+
+class _SwatchPainter extends CustomPainter {
+  const _SwatchPainter(this.s);
+  final TrailSwatch s;
+  @override
+  void paint(Canvas canvas, Size size) {
+    const w = 5.0;
+    final y = size.height / 2;
+    void seg(double a, double b) {
+      for (final (c, t) in [(s.casing, w * 1.5), (s.color, w)]) {
+        canvas.drawLine(
+          Offset(a, y),
+          Offset(b.clamp(0, size.width), y),
+          Paint()
+            ..color = c
+            ..strokeWidth = t,
+        );
+      }
+    }
+
+    final d = s.dashes;
+    if (d == null) return seg(0, size.width);
+    for (var x = 0.0; x < size.width; x += (d[0] + d[1]) * w) {
+      seg(x, x + d[0] * w);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SwatchPainter old) => old.s.color != s.color;
+}
