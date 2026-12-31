@@ -11,7 +11,7 @@ Aggiornata al 31 dicembre 2026. Una milestone inizia solo dopo che l'utente ha v
 | 4.1 | Fluidità e continuità dei sentieri | Prestazioni verificate, continuità dei sentieri da confermare |
 | 4.2 | Gesti sulla mappa e tracciati CTR | Gesti verificati, versione senza OSM da provare |
 | 4.3 | I miei percorsi | Consegnata, in attesa di verifica |
-| 5 | In moto | Da fare |
+| 5 | In moto | 5.1 in verifica su Android |
 | 6 | Rifinitura | Da fare |
 | 7 | Versione iOS | Da fare |
 
@@ -65,12 +65,10 @@ Dalla 4.3 si può salvare il percorso nella raccolta locale ed esportarne una co
 
 ## 5. In moto
 
-- Segui traccia, con avviso di fuori percorso
-- Registrazione della traccia a schermo spento
-- Punti personali con foto
-- Uso con i guanti
-
-Già pronto: `lib/core/follow.dart`.
+- 5.1 Navigazione GPX in primo piano su Android, in verifica. Avanzamento, direzione, distanza residua e avvisi di fuori traccia.
+- 5.2 Registrazione della traccia a schermo spento
+- 5.3 Punti personali con foto
+- 5.4 Uso con i guanti
 
 ## 6. Rifinitura
 

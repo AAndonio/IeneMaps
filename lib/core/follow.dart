@@ -54,19 +54,51 @@ class Follower {
 
   double get totalM => _cum.last;
 
+  int _segment(double meters) {
+    var lo = 1, hi = route.length - 1;
+    while (lo < hi) {
+      final mid = (lo + hi) ~/ 2;
+      if (_cum[mid] < meters) {
+        lo = mid + 1;
+      } else {
+        hi = mid;
+      }
+    }
+    return lo;
+  }
+
+  LatLng pointAt(double meters) {
+    if (meters >= totalM) return route.last;
+    if (meters <= 0) return route.first;
+    final i = _segment(meters);
+    return lerp(
+      route[i - 1],
+      route[i],
+      (meters - _cum[i - 1]) / (_cum[i] - _cum[i - 1]),
+    );
+  }
+
   ({double dist, double along, LatLng at})? _best(
     LatLng p,
     double from,
     double to,
   ) {
     ({double dist, double along, LatLng at})? best;
-    for (var i = 1; i < route.length; i++) {
-      if (_cum[i] < from || _cum[i - 1] > to) continue;
+    for (var i = _segment(from); i < route.length && _cum[i - 1] <= to; i++) {
       final r = projectOnSegment(p, route[i - 1], route[i]);
-      if (best == null || r.dist < best.dist) {
+      final along = _cum[i - 1] + (_cum[i] - _cum[i - 1]) * r.t;
+      // Su tratti sovrapposti preferire la prosecuzione dopo il giro di boa.
+      final previous = _done;
+      if (best == null ||
+          r.dist < best.dist ||
+          (previous != null &&
+              (r.dist - best.dist).abs() < .01 &&
+              best.along < previous &&
+              along >= previous &&
+              along - previous <= previous - best.along + 1)) {
         best = (
           dist: r.dist,
-          along: _cum[i - 1] + (_cum[i] - _cum[i - 1]) * r.t,
+          along: along,
           at: lerp(route[i - 1], route[i], r.t),
         );
       }
@@ -83,6 +115,11 @@ class Follower {
     if (done == null) {
       // Alla partenza, su un anello, inizio e fine coincidono: vince l'inizio.
       m = _best(p, 0, 300);
+      if (distanceM(p, route.first) <= limit &&
+          m != null &&
+          m.along > totalM * .9) {
+        m = _best(p, 0, 0);
+      }
     } else {
       m = _best(p, done - 100, done + 400);
     }
@@ -113,7 +150,12 @@ class Follower {
       doneM: along,
       totalM: totalM,
       offTrack: _off,
-      arrived: !_off && best.dist <= limit && totalM - along < 30,
+      arrived:
+          totalM > 0 &&
+          along >= totalM * .9 &&
+          totalM - along < 30 &&
+          distanceM(p, route.last) < 30 &&
+          best.dist <= limit,
       nearest: best.at,
       alert: alert,
       backOn: backOn,

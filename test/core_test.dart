@@ -6,6 +6,16 @@ import 'package:ienemaps/core/gpx.dart';
 import 'package:ienemaps/gps/gps_controller.dart';
 
 void main() {
+  test("Anello breve, direzione e arrivo", () {
+    const start = LatLng(41, 14);
+    const turn = LatLng(41.0001, 14);
+    final guide = Follower([start, turn, start]);
+    expect(guide.update(start).arrived, isFalse);
+    expect(guide.pointAt(guide.totalM / 2), turn);
+    expect(guide.pointAt(100), start);
+    expect(guide.update(turn).arrived, isFalse);
+    expect(guide.update(start).arrived, isTrue);
+  });
   test('distanza, direzione e tile', () {
     const a = LatLng(40, 14), b = LatLng(41, 14);
     expect(distanceM(a, b), closeTo(111195, 5));

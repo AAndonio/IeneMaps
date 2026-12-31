@@ -13,6 +13,7 @@ import '../core/route_plan.dart';
 import '../core/route_library.dart';
 import '../gps/gps_controller.dart';
 import '../core/geo.dart';
+import '../core/follow.dart';
 import '../core/slope.dart';
 import '../map/comuni.dart';
 import '../map/elevation.dart';
@@ -214,6 +215,13 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
               ),
             ),
           ),
+          if (_gps.status != GpsStatus.unsupported &&
+              route.positions.length >= 2)
+            BigButton(
+              icon: Icons.play_arrow,
+              label: 'Avvia guida',
+              onPressed: () => _startGuide(route),
+            ),
           IconButton(
             tooltip: 'Nascondi percorso',
             icon: const Icon(Icons.visibility_off_outlined),
@@ -321,8 +329,141 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
     if (_follow != FollowMode.free) setState(() => _follow = FollowMode.free);
   }
 
+  Follower? _guide;
+  FollowState? _progress;
+  GpsFix? _lastFix;
+  bool _sound = true;
+
+  void _startGuide(SavedRoute route) {
+    final guide = Follower(route.positions);
+    if (guide.totalM == 0) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Percorso senza lunghezza')));
+      return;
+    }
+    _guide = guide;
+    _centeredOnce = true;
+    _follow = FollowMode.courseUp;
+    _onGps();
+  }
+
+  void _stopGuide() => setState(() {
+    _guide = null;
+    _lastFix = null;
+    _progress = null;
+    _follow = FollowMode.free;
+  });
+
+  Future<void> _beep() async {
+    try {
+      await const MethodChannel('it.ienemaps.app/alerts')
+          .invokeMethod<void>('beep');
+    } on PlatformException catch (e) {
+      debugPrint('Avviso audio non disponibile: $e');
+    } on MissingPluginException {
+      // Piattaforma senza avvisi nativi.
+    }
+  }
+
+  void _updateGuide() {
+    final guide = _guide;
+    final fix = _gps.fix;
+    if (guide == null ||
+        _progress?.arrived == true ||
+        _gps.status != GpsStatus.active ||
+        fix == null ||
+        identical(fix, _lastFix) ||
+        fix.accuracyM > 60) {
+      return;
+    }
+    if (_lastFix == null && _follow != FollowMode.free) _track(zoom: 16);
+    _lastFix = fix;
+    _progress = guide.update(fix.pos, accuracyM: fix.accuracyM, now: fix.time);
+    if (_progress!.alert) {
+      unawaited(HapticFeedback.heavyImpact());
+      if (_sound) unawaited(_beep());
+    }
+  }
+
+  Widget _guidance(SavedRoute route) {
+    final fix = _gps.fix;
+    final state = _progress;
+    final live =
+        _gps.status == GpsStatus.active && fix != null && fix.accuracyM <= 60;
+    final off = live && state?.offTrack == true;
+    final fraction = state?.arrived == true
+        ? 1.0
+        : (state?.doneM ?? 0) / _guide!.totalM;
+    final remaining = _guide!.totalM * (1 - fraction);
+    final distance = remaining >= 1000
+        ? '${(remaining / 1000).toStringAsFixed(1)} km'
+        : '${remaining.round()} m';
+    final title = state?.arrived == true
+        ? 'Arrivo raggiunto'
+        : !live || state == null
+        ? 'In attesa di GPS preciso'
+        : off
+        ? 'Fuori traccia · ${state.offTrackM.round()} m'
+        : state.backOn
+        ? 'Rientrato in traccia'
+        : route.plan.name;
+    return Container(
+      width: math.min(390, MediaQuery.sizeOf(context).width - 110),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: off ? const Color(0xffa51b16) : const Color(0xf21e1a29),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          if (live &&
+              state != null &&
+              !state.arrived &&
+              !off &&
+              _gps.heading != null)
+            Transform.rotate(
+              angle:
+                  (bearingDeg(fix.pos, _guide!.pointAt(state.doneM + 50)) -
+                      _gps.heading!) *
+                  math.pi /
+                  180,
+              child: const Icon(
+                Icons.navigation,
+                size: 38,
+                color: Colors.amber,
+              ),
+            ),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                LinearProgressIndicator(value: fraction, color: Colors.amber),
+                if (state != null)
+                  Text(
+                    '$distance rimasti · ${(fraction * 100).round()}%',
+                    style: const TextStyle(color: Colors.white),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _onGps() {
     if (!mounted) return;
+    _updateGuide();
     if (_editing || _draft != null) {
       _centeredOnce =
           true; // la mappa è in mano a chi modifica una zona o un percorso
@@ -654,19 +795,34 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
   Widget _buttons() => Column(
     mainAxisSize: MainAxisSize.min,
     children: [
-      BigButton(
-        icon: Icons.route,
-        label: 'Percorsi',
-        active: widget.routes.visible != null,
-        onPressed: _openRoutes,
-      ),
-      const SizedBox(height: 12),
-      BigButton(
-        icon: Icons.download_for_offline,
-        label: 'Zone offline',
-        active: widget.zones.active != null,
-        onPressed: _openZones,
-      ),
+      if (_guide != null) ...[
+        BigButton(
+          icon: Icons.stop,
+          label: 'Termina guida',
+          onPressed: _stopGuide,
+          active: true,
+        ),
+        const SizedBox(height: 12),
+        BigButton(
+          icon: _sound ? Icons.volume_up : Icons.volume_off,
+          label: _sound ? 'Disattiva audio' : 'Attiva audio',
+          onPressed: () => setState(() => _sound = !_sound),
+        ),
+      ] else ...[
+        BigButton(
+          icon: Icons.route,
+          label: 'Percorsi',
+          active: widget.routes.visible != null,
+          onPressed: _openRoutes,
+        ),
+        const SizedBox(height: 12),
+        BigButton(
+          icon: Icons.download_for_offline,
+          label: 'Zone offline',
+          active: widget.zones.active != null,
+          onPressed: _openZones,
+        ),
+      ],
       const SizedBox(height: 12),
       BigButton(
         icon: Icons.layers,
@@ -942,7 +1098,9 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
                             children: [
                               if (fix != null && _draft == null)
                                 DashPanel(fix: fix, live: live),
-                              if (_draft == null &&
+                              if (_guide != null)
+                                _guidance(widget.routes.visible!)
+                              else if (_draft == null &&
                                   _selected == null &&
                                   widget.routes.visible != null) ...[
                                 const SizedBox(height: 6),

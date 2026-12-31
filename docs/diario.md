@@ -2,6 +2,12 @@
 
 Serve a passare il lavoro da un agente all'altro. La voce più recente sta in alto. Ogni voce riporta: cosa è stato fatto, come è stato verificato, cosa resta aperto e il prossimo passo. Le decisioni stabili vanno anche nella [roadmap](roadmap.md).
 
+## 31 dicembre 2026 — M5.1, navigazione GPX
+
+Sul ramo `milestone/5.1-navigazione` la guida dei percorsi salvati e importati si avvia dal banner in mappa. Aggiunti direzione, avanzamento, distanza residua, arrivo e avvisi visivi, sonori e aptici. Migliorata la ricerca dei segmenti e gestito il ritorno su tratti sovrapposti.
+
+Analisi senza problemi e 56 test superati con GPS simulato. Compilazione Linux release riuscita. APK 1.0.12 (2010) compilato con stesso identificativo e certificato della 1.0.11. Provare su telefono in zona offline, verificando avvisi, volume, rientro e arrivo prima della 5.2.
+
 ## 31 dicembre 2026 — Rinomina in IeneMaps
 
 Aggiornati il nome Android, i titoli Flutter, Linux e Windows, i metadati Windows e il campo creator dei nuovi GPX. Su richiesta aggiornati anche il pacchetto Dart e gli eseguibili (`ienemaps`), il namespace Kotlin e gli ID Android e Linux (`it.ienemaps.app`), la Preview (`it.ienemaps.app.preview`) e il canale GPS (`it.ienemaps.app/gps`). Le vecchie installazioni e i relativi dati rimangono separati.

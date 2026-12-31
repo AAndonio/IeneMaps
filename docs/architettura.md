@@ -68,3 +68,9 @@ Dallo zoom 13 tutte le categorie di tracciati sono visibili. I tratti interni a 
 Due dita permettono di ingrandire, ridurre e ruotare la mappa anche nello stesso gesto. Un gesto manuale interrompe l’inseguimento GPS. Con una posizione disponibile, il comando di centratura ripristina il nord in alto. Per il download offline si usa il rettangolo geografico che racchiude i quattro angoli della selezione.
 
 `zoomUpdates` mantiene una coda separata per ogni livello raster. Durante lo zoom e la rotazione invia l’ultima vista ogni 90 ms. La fine del gesto e il trascinamento a scala costante aggiornano subito i caricamenti. Flutter Map continua a scalare le immagini disponibili. Lo spessore dei sentieri si aggiorna dopo 110 ms senza cambi di fascia, salvo quando servono nuove geometrie.
+
+## Navigazione GPX in primo piano
+
+Dopo «Mostra sulla mappa», il pulsante di avvio crea un Follower sul percorso visibile. MapPage elabora ogni nuova posizione attiva con accuratezza entro 60 m. La freccia indica un punto 50 m più avanti rispetto alla direzione di marcia. Trascinare sgancia solo la fotocamera. Terminare la guida lascia visibile il percorso.
+
+Follower usa le distanze cumulative per cercare il segmento vicino al progresso precedente. Oltre 40 m più il margine GPS per due rilevazioni scatta un avviso, ripetibile dopo 20 secondi. Il canale Android it.ienemaps.app/alerts usa il volume delle notifiche. Disattivare il suono mantiene la vibrazione. La sessione resta in memoria e non registra in background.

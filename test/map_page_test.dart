@@ -195,6 +195,28 @@ void main() {
         isFalse,
       );
       expect(library.visible, library.items.single);
+      await tester.tap(find.bySemanticsLabel('Avvia guida'));
+      await tester.pump();
+      expect(find.text('In attesa di GPS preciso'), findsOneWidget);
+      gps.emit(const LatLng(40.9, 14.7), 45);
+      await tester.pump();
+      expect(find.textContaining('rimasti · 0%'), findsOneWidget);
+      for (var i = 0; i < 2; i++) {
+        gps.emit(const LatLng(40.91, 14.7), 45);
+        await tester.pump();
+        expect(
+          find.textContaining('Fuori traccia'),
+          i == 0 ? findsNothing : findsOneWidget,
+        );
+      }
+      gps.emit(const LatLng(40.905, 14.71), 45);
+      await tester.pump();
+      expect(find.text('Rientrato in traccia'), findsOneWidget);
+      gps.emit(const LatLng(40.91, 14.72), 45);
+      await tester.pump();
+      expect(find.text('Arrivo raggiunto'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Termina guida'));
+      await tester.pump();
       await tester.tap(find.text('Monte'));
       await tester.pump();
       await tester.tap(find.byTooltip('Nascondi percorso'));
