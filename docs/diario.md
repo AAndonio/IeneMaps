@@ -2,6 +2,14 @@
 
 Serve a passare il lavoro da un agente all'altro. La voce più recente sta in alto. Ogni voce riporta: cosa è stato fatto, come è stato verificato, cosa resta aperto e il prossimo passo. Le decisioni stabili vanno anche nella [roadmap](roadmap.md).
 
+## 31 dicembre 2026 — Milestone 3 approvata
+
+L’utente ha approvato la milestone 3 (Punti di interesse e quote). Il branch `docs/diario-e-flutter` è stato integrato in `main`.
+
+L’app è stata compilata e avviata in debug su Linux e sull’emulatore Android API 37. Restano aperte le prove su telefono reale indicate nella [roadmap](roadmap.md).
+
+Il prossimo passo è la milestone 4 (Percorsi).
+
 ## 31 dicembre 2026: presa in carico del progetto
 
 **Fatto**

@@ -6,7 +6,7 @@ Aggiornata al 31 dicembre 2026. Una milestone inizia solo dopo che l'utente ha v
 |---|---|---|
 | 1 | Mappa e GPS | Approvata |
 | 2 | Zone offline e difficoltà | Approvata |
-| 3 | Punti di interesse e quote | Consegnata, in attesa di verifica |
+| 3 | Punti di interesse e quote | Approvata |
 | 4 | Percorsi | Da fare |
 | 5 | In moto | Da fare |
 | 6 | Rifinitura | Da fare |
