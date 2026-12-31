@@ -2,6 +2,12 @@
 
 Serve a passare il lavoro da un agente all'altro. La voce più recente sta in alto. Ogni voce riporta: cosa è stato fatto, come è stato verificato, cosa resta aperto e il prossimo passo. Le decisioni stabili vanno anche nella [roadmap](roadmap.md).
 
+## 31 dicembre 2026 — M4.2, gesti sulla mappa
+
+Rimossi i comandi di zoom e la relativa animazione. Abilitata la rotazione a due dita. La navigazione manuale sospende l’inseguimento GPS e la selezione offline usa i quattro angoli del riquadro ruotato.
+
+Analisi pulita, 58 test superati e build release Linux e Android riuscite. Test con due dita simulate, aggiornamento GPS, ritorno a nord e copertura del riquadro ruotato. `le-iene-maps-m4.2-gesture-preview.apk` (1.0.8, codice 2006) ha lo stesso ID e la stessa firma della 1.0.7. Da verificare sul telefono la fluidità dei gesti combinati.
+
 ## 31 dicembre 2026 — M4.2 consegnata
 
 Creato `milestone/4.2-osm` dalla 4.1 su richiesta dell’utente. Previste sorgenti separate, confronto geometrico per cella e uso offline. La verifica della fluidità della 4.1 sul telefono resta aperta.

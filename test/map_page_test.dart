@@ -20,6 +20,7 @@ import 'package:leiene_maps/map/tile_store.dart';
 import 'package:leiene_maps/ui/map_page.dart';
 import 'package:leiene_maps/ui/point_panel.dart';
 import 'package:leiene_maps/zones/zone_manager.dart';
+import 'package:leiene_maps/zones/zone_editor.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class EmptyStore extends TileStore {
@@ -115,7 +116,7 @@ void main() {
     await tester.pump(const Duration(seconds: 30));
   });
 
-  testWidgets('zoom animato, tocchi consecutivi e interruzione manuale', (
+  testWidgets('zoom e rotazione a due dita senza pulsanti e sgancio dal GPS', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1080, 2340);
@@ -139,24 +140,45 @@ void main() {
       ),
     );
     await tester.pump();
-    double zoom() =>
-        MapCamera.of(tester.element(find.byType(TileLayer).first)).zoom;
-    final start = zoom();
-    await tester.tap(find.bySemanticsLabel('Ingrandisci'));
+    MapCamera cam() =>
+        MapCamera.of(tester.element(find.byType(TileLayer).first));
+    expect(find.bySemanticsLabel('Ingrandisci'), findsNothing);
+    expect(find.bySemanticsLabel('Riduci'), findsNothing);
+    gps.emit(const LatLng(41, 14.5), 30);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 60));
-    expect(zoom(), inExclusiveRange(start, start + 1));
-    await tester.tap(find.bySemanticsLabel('Ingrandisci'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(zoom(), start + 2);
-    await tester.tap(find.bySemanticsLabel('Riduci'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 40));
-    await tester.drag(find.byType(FlutterMap), const Offset(60, 0));
-    final interrupted = zoom();
+    final start = cam().zoom;
+    final left = await tester.startGesture(const Offset(135, 350), pointer: 1);
+    final right = await tester.startGesture(const Offset(255, 350), pointer: 2);
+    for (var i = 1; i <= 8; i++) {
+      await left.moveTo(Offset(135 - i * 4, 350 - i * 9));
+      await right.moveTo(Offset(255 + i * 4, 350 + i * 9));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await left.up();
+    await right.up();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(zoom(), interrupted);
+    expect(cam().zoom, greaterThan(start));
+    final angle = cam().rotation;
+    expect(angle.abs(), greaterThan(10));
+    gps.emit(const LatLng(41.01, 14.51), 80);
+    await tester.pump();
+    expect(cam().rotation, closeTo(angle, .01));
+    expect(find.bySemanticsLabel('Centra sulla posizione'), findsOneWidget);
+    const rect = Rect.fromLTWH(30, 80, 300, 340);
+    final bounds = frameBounds(cam(), rect);
+    for (final corner in [
+      rect.topLeft,
+      rect.topRight,
+      rect.bottomLeft,
+      rect.bottomRight,
+    ]) {
+      final p = cam().screenOffsetToLatLng(corner);
+      expect(p.latitude, inInclusiveRange(bounds.south, bounds.north));
+      expect(p.longitude, inInclusiveRange(bounds.west, bounds.east));
+    }
+    await tester.tap(find.bySemanticsLabel('Centra sulla posizione'));
+    await tester.pump();
+    expect(cam().rotation, 0);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 30));
   });

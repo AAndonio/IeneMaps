@@ -45,12 +45,13 @@ La bozza rimane in memoria durante la sessione. Per conservarla, esportare il pe
 ## 4.1. Fluidità e continuità dei sentieri
 
 - Ridurre il lavoro durante il trascinamento offline con CTR e ortofoto.
-- Rendere graduale lo zoom con i pulsanti e accorpare i caricamenti durante lo zoom continuo.
+- Accorpare i caricamenti durante lo zoom continuo.
 - Mostrare sentieri e mulattiere dallo zoom 13, anche quando il punto iniziale esce dalle celle caricate.
 - Verificare su telefono la fluidità e i passaggi tra livelli di zoom, anche con la colorazione per pendenza.
 
 ## 4.2. Sentieri OpenStreetMap e CTR
 
+- Zoom e rotazione con due dita, senza pulsanti di zoom.
 - Selezione tra CTR, OpenStreetMap e combinazione delle due reti, indipendente dallo sfondo.
 - Confronto per cella, priorità alla geometria regionale e opzione per evidenziare in turchese le aggiunte OSM.
 - Ostacoli e guadi da zoom 15, etichette del fondo facoltative da zoom 16. Le restrizioni OSM note sono segnalate anche sui tratti coincidenti.

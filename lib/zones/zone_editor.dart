@@ -10,6 +10,20 @@ import 'format.dart';
 import 'zone.dart';
 import 'zone_draft.dart';
 
+/// Il rettangolo geografico deve coprire tutti gli angoli anche dopo una rotazione.
+GeoBox frameBounds(MapCamera camera, Rect frame) {
+  final b = LatLngBounds.fromPoints([
+    for (final corner in [
+      frame.topLeft,
+      frame.topRight,
+      frame.bottomLeft,
+      frame.bottomRight,
+    ])
+      camera.screenOffsetToLatLng(corner),
+  ]);
+  return GeoBox(b.south, b.west, b.north, b.east);
+}
+
 /// Pannello per definire una zona, sopra la mappa.
 class ZoneEditor extends StatefulWidget {
   const ZoneEditor({
@@ -48,16 +62,8 @@ class _ZoneEditorState extends State<ZoneEditor> {
   /// Il riquadro è fermo sullo schermo: è la mappa a scorrere sotto.
   void _syncBox() {
     if (_draft.mode != DraftMode.box || _frame.isEmpty || !mounted) return;
-    final nw = widget.map.camera.screenOffsetToLatLng(_frame.topLeft);
-    final se = widget.map.camera.screenOffsetToLatLng(_frame.bottomRight);
-    _draft.update(
-      () => _draft.box = GeoBox(
-        se.latitude,
-        nw.longitude,
-        nw.latitude,
-        se.longitude,
-      ),
-    );
+    final box = frameBounds(widget.map.camera, _frame);
+    _draft.update(() => _draft.box = box);
   }
 
   Future<void> _search() async {
@@ -102,7 +108,7 @@ class _ZoneEditorState extends State<ZoneEditor> {
             ? Rect.fromLTRB(
                 460,
                 pad.top + 24,
-                c.maxWidth - 104,
+                c.maxWidth - 24,
                 c.maxHeight - 40,
               )
             : Rect.fromLTRB(

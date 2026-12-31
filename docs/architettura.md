@@ -57,9 +57,9 @@ Dallo zoom 13 tutte le categorie di tracciati sono visibili. I tratti interni a 
 
 ## Zoom
 
-I pulsanti animano il cambio di scala per 180 ms, rispettano la preferenza di sistema per la riduzione del movimento e sommano i tocchi consecutivi. Un gesto manuale interrompe l’animazione.
+Due dita permettono di ingrandire, ridurre e ruotare la mappa anche nello stesso gesto. Un gesto manuale interrompe l’inseguimento GPS. Con una posizione disponibile, il comando di centratura ripristina il nord in alto. Per il download offline si usa il rettangolo geografico che racchiude i quattro angoli della selezione.
 
-`zoomUpdates` mantiene una coda separata per ogni livello raster. Durante lo zoom invia l’ultima vista ogni 90 ms. La fine del gesto e il trascinamento a scala costante aggiornano subito i caricamenti. Flutter Map continua a scalare le immagini disponibili. Lo spessore dei sentieri si aggiorna dopo 110 ms senza cambi di fascia, salvo quando servono nuove geometrie.
+`zoomUpdates` mantiene una coda separata per ogni livello raster. Durante lo zoom e la rotazione invia l’ultima vista ogni 90 ms. La fine del gesto e il trascinamento a scala costante aggiornano subito i caricamenti. Flutter Map continua a scalare le immagini disponibili. Lo spessore dei sentieri si aggiorna dopo 110 ms senza cambi di fascia, salvo quando servono nuove geometrie.
 
 ## Sovrapposizione OSM
 

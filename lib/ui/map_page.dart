@@ -60,17 +60,10 @@ class MapPage extends StatefulWidget {
   State<MapPage> createState() => _MapPageState();
 }
 
-class _MapPageState extends State<MapPage>
-    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
+class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
   static const _minZoom = 8.0, _maxZoom = 20.0;
 
   final _map = MapController();
-  late final _zoomAnimation = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 180),
-  )..addListener(_animateZoom);
-  double _zoomStart = 0, _zoomTarget = 0;
-
   late final _providers = {
     for (final s in MapSource.values) s: StoreTileProvider(widget.store, s),
   };
@@ -90,7 +83,6 @@ class _MapPageState extends State<MapPage>
   bool _editing = false;
 
   void _editRoute() {
-    _map.rotate(0);
     setState(() {
       _follow = FollowMode.free;
       _selected = null;
@@ -166,7 +158,6 @@ class _MapPageState extends State<MapPage>
     _draft?.dispose();
     _errorTimer?.cancel();
     _retry.close();
-    _zoomAnimation.dispose();
     _map.dispose();
     super.dispose();
   }
@@ -187,6 +178,12 @@ class _MapPageState extends State<MapPage>
     _prefs.setDouble('lat', c.center.latitude);
     _prefs.setDouble('lon', c.center.longitude);
     _prefs.setDouble('zoom', c.zoom);
+  }
+
+  void _manualCamera() {
+    // Una rotazione pura può non produrre onPositionChanged.
+    _centeredOnce = true;
+    if (_follow != FollowMode.free) setState(() => _follow = FollowMode.free);
   }
 
   void _onGps() {
@@ -307,6 +304,7 @@ class _MapPageState extends State<MapPage>
   void _onFollowPressed() {
     HapticFeedback.mediumImpact();
     if (_gps.fix == null) {
+      _centeredOnce = false;
       unawaited(_gps.resolve());
       return;
     }
@@ -316,27 +314,6 @@ class _MapPageState extends State<MapPage>
           : FollowMode.northUp,
     );
     _track();
-  }
-
-  void _zoomBy(double d) {
-    _zoomStart = _map.camera.zoom;
-    final base = _zoomAnimation.isAnimating ? _zoomTarget : _zoomStart;
-    _zoomTarget = (base + d).clamp(_minZoom, _maxZoom);
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _zoomAnimation.value = 1;
-    } else {
-      _zoomAnimation.forward(from: 0);
-    }
-  }
-
-  void _animateZoom() {
-    final t = Curves.easeOutCubic.transform(_zoomAnimation.value);
-    final z = ui.lerpDouble(_zoomStart, _zoomTarget, t)!;
-    if (_follow == FollowMode.free || _gps.fix == null) {
-      _map.move(_map.camera.center, z);
-    } else {
-      _track(zoom: z);
-    }
   }
 
   void _setView(MapView v) {
@@ -634,35 +611,21 @@ class _MapPageState extends State<MapPage>
   Widget _buttons() => Column(
     mainAxisSize: MainAxisSize.min,
     children: [
-      if (_draft == null) ...[
-        BigButton(icon: Icons.route, label: 'Percorsi', onPressed: _editRoute),
-        const SizedBox(height: 12),
-        BigButton(
-          icon: Icons.download_for_offline,
-          label: 'Zone offline',
-          active: widget.zones.active != null,
-          onPressed: _openZones,
-        ),
-        const SizedBox(height: 12),
-        BigButton(
-          icon: Icons.layers,
-          label: 'Tipo di mappa',
-          onPressed: _chooseView,
-        ),
-        const SizedBox(height: 12),
-      ],
+      BigButton(icon: Icons.route, label: 'Percorsi', onPressed: _editRoute),
+      const SizedBox(height: 12),
       BigButton(
-        icon: Icons.add,
-        label: 'Ingrandisci',
-        onPressed: () => _zoomBy(1),
+        icon: Icons.download_for_offline,
+        label: 'Zone offline',
+        active: widget.zones.active != null,
+        onPressed: _openZones,
       ),
       const SizedBox(height: 12),
       BigButton(
-        icon: Icons.remove,
-        label: 'Riduci',
-        onPressed: () => _zoomBy(-1),
+        icon: Icons.layers,
+        label: 'Tipo di mappa',
+        onPressed: _chooseView,
       ),
-      if (_draft == null && _gps.status != GpsStatus.unsupported) ...[
+      if (_gps.status != GpsStatus.unsupported) ...[
         const SizedBox(height: 12),
         BigButton(
           icon: switch (_follow) {
@@ -685,10 +648,11 @@ class _MapPageState extends State<MapPage>
   /// Pulsanti e, se c'è un punto scelto, il suo riquadro: sotto i pulsanti sul
   /// telefono in verticale, di fianco dove c'è spazio in larghezza.
   Widget _controls() {
+    if (_draft != null) return const SizedBox.shrink();
     final sel = _selected;
     if (sel == null) {
       return Align(
-        alignment: _draft == null ? Alignment.bottomRight : Alignment.topRight,
+        alignment: Alignment.bottomRight,
         child: FittedBox(fit: BoxFit.scaleDown, child: _buttons()),
       );
     }
@@ -765,22 +729,21 @@ class _MapPageState extends State<MapPage>
                       : const Color(0xFF3A3F36),
                   // La CTR è trasparente: la griglia si vedrebbe sotto la carta.
                   backgroundGridOptions: null,
-                  interactionOptions: const InteractionOptions(
-                    // Rotazione solo automatica: con i guanti scatta per sbaglio.
-                    flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-                  ),
+                  onMapEvent: (event) {
+                    if (event is MapEventRotate &&
+                        event.source == MapEventSource.onMultiFinger) {
+                      _manualCamera();
+                    }
+                  },
                   onTap: (_, p) => _onTap(p),
                   onLongPress: (_, p) => _select(SelectedPoint(p)),
                   onSecondaryTap: (_, p) => _select(SelectedPoint(p)),
                   onPositionChanged: (_, gesture) {
-                    if (gesture) _zoomAnimation.stop();
+                    if (gesture) _manualCamera();
                     if (_failed.isNotEmpty) {
                       WidgetsBinding.instance.addPostFrameCallback(
                         (_) => _checkErrors(),
                       );
-                    }
-                    if (gesture && _follow != FollowMode.free) {
-                      setState(() => _follow = FollowMode.free);
                     }
                   },
                 ),
