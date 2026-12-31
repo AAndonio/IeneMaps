@@ -18,6 +18,7 @@ import '../map/comuni.dart';
 import '../map/elevation.dart';
 import '../map/map_source.dart';
 import '../map/names.dart';
+import '../map/osm.dart';
 import '../map/poi.dart';
 import '../map/store_tile_provider.dart';
 import '../map/tile_store.dart';
@@ -41,10 +42,12 @@ class MapPage extends StatefulWidget {
     required this.prefs,
     required this.gps,
     required this.zones,
+    this.osm,
     this.names = const [],
     this.comuni = const [],
     this.pois = const [],
   });
+  final OsmArchive? osm;
   final TileStore store;
   final SharedPreferences prefs;
   final GpsController gps;
@@ -74,6 +77,14 @@ class _MapPageState extends State<MapPage>
   late MapView _view;
   late bool _showTrails = _prefs.getBool('trails') ?? true;
   late bool _bySlope = _prefs.getBool('slope') ?? false;
+  late TrailSource _source = widget.osm == null
+      ? TrailSource.ctr
+      : TrailSource.values.asNameMap()[_prefs.getString('trailSource')] ??
+            TrailSource.combined;
+  late bool _highlight = _prefs.getBool('osmHighlight') ?? false;
+  late bool _restrictions = _prefs.getBool('osmRestrictions') ?? true;
+  late bool _barriers = _prefs.getBool('osmBarriers') ?? true;
+  late bool _surfaces = _prefs.getBool('osmSurfaces') ?? false;
   ZoneDraft? _draft;
   final _plan = RoutePlan();
   bool _editing = false;
@@ -347,6 +358,22 @@ class _MapPageState extends State<MapPage>
           refresh(() {});
         }
 
+        Widget option(
+          String key,
+          String title,
+          String hint,
+          bool current,
+          ValueChanged<bool> assign,
+        ) => SwitchListTile(
+          title: Text(title),
+          subtitle: Text(hint),
+          value: current,
+          onChanged: (on) => change(() {
+            setState(() => assign(on));
+            _prefs.setBool(key, on);
+          }),
+        );
+
         return SafeArea(
           child: SingleChildScrollView(
             child: Column(
@@ -378,6 +405,82 @@ class _MapPageState extends State<MapPage>
                   }),
                 ),
                 if (_showTrails) ...[
+                  if (widget.osm != null) ...[
+                    const ListTile(
+                      title: Text('Sorgente dei tracciati'),
+                      subtitle: Text(
+                        'Lo sfondo cartografico rimane invariato.',
+                      ),
+                    ),
+                    for (final source in TrailSource.values)
+                      ListTile(
+                        minTileHeight: 64,
+                        leading: Icon(
+                          source == _source
+                              ? Icons.radio_button_checked
+                              : Icons.radio_button_off,
+                        ),
+                        title: Text(source.label),
+                        onTap: () => change(() {
+                          setState(() => _source = source);
+                          _prefs.setString('trailSource', source.name);
+                        }),
+                      ),
+                    if (_source != TrailSource.ctr) ...[
+                      if (_source == TrailSource.combined)
+                        option(
+                          'osmHighlight',
+                          'Evidenzia aggiunte OSM',
+                          'Turchese sul tracciato o sul bordo in modalità pendenza.',
+                          _highlight,
+                          (v) => _highlight = v,
+                        ),
+                      option(
+                        'osmRestrictions',
+                        'Avvisi di accesso',
+                        'Tratteggio rosso per restrizioni e condizioni OSM. L’assenza di avvisi non autorizza il transito.',
+                        _restrictions,
+                        (v) => _restrictions = v,
+                      ),
+                      option(
+                        'osmBarriers',
+                        'Barriere e guadi',
+                        'Da zoom 15 · arancione per gli ostacoli, blu per i guadi.',
+                        _barriers,
+                        (v) => _barriers = v,
+                      ),
+                      option(
+                        'osmSurfaces',
+                        'Fondo dei tratti OSM',
+                        'Da zoom 16, dove il dato è disponibile.',
+                        _surfaces,
+                        (v) => _surfaces = v,
+                      ),
+                      ListTile(
+                        title: const Text(
+                          '© OpenStreetMap contributors · ODbL 1.0',
+                        ),
+                        subtitle: Text(
+                          'Estratto Geofabrik del ${widget.osm!.timestamp.split("T").first}\nwww.openstreetmap.org/copyright',
+                        ),
+                        onTap: () async {
+                          await Clipboard.setData(
+                            const ClipboardData(
+                              text: 'https://www.openstreetmap.org/copyright',
+                            ),
+                          );
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Link alla licenza copiato'),
+                              ),
+                            );
+                          }
+                        },
+                      ),
+                    ],
+                    const Divider(),
+                  ],
                   for (final k in TrailKind.values)
                     _legend(TrailSwatch.kind(k, neutral: _bySlope), k.label),
                   SwitchListTile(
@@ -708,7 +811,23 @@ class _MapPageState extends State<MapPage>
                       errorTileCallback: (t, e, _) => _onTileError(s, t, e),
                     ),
                   if (_showTrails)
-                    TrailsLayer(store: widget.store, bySlope: _bySlope),
+                    TrailsLayer(
+                      key: ValueKey((
+                        _source,
+                        _bySlope,
+                        widget.zones.zones
+                            .where((z) => z.status == ZoneStatus.complete)
+                            .length,
+                      )),
+                      store: widget.store,
+                      archive: widget.osm,
+                      source: _source,
+                      bySlope: _bySlope,
+                      highlight: _highlight && _source == TrailSource.combined,
+                      restrictions: _restrictions,
+                      barriers: _barriers,
+                      surfaces: _surfaces,
+                    ),
                   if (widget.zones.zones.isNotEmpty)
                     ZonesLayer(
                       zones: widget.zones.zones,
@@ -797,6 +916,20 @@ class _MapPageState extends State<MapPage>
                     onCreate: _closeDraft,
                   ),
                 ),
+              if (_editing && _showTrails && _source != TrailSource.ctr)
+                const Positioned(
+                  left: 4,
+                  bottom: 0,
+                  child: IgnorePointer(
+                    child: ColoredBox(
+                      color: Colors.white,
+                      child: Text(
+                        '© Regione Campania, AGEA · © OpenStreetMap contributors',
+                        style: TextStyle(color: Colors.black, fontSize: 10),
+                      ),
+                    ),
+                  ),
+                ),
               if (_editing)
                 Positioned.fill(
                   child: RouteEditor(
@@ -840,7 +973,7 @@ class _MapPageState extends State<MapPage>
                             child: Padding(
                               padding: EdgeInsets.symmetric(horizontal: 4),
                               child: Text(
-                                '© Regione Campania, AGEA',
+                                '© Regione Campania, AGEA\n© OpenStreetMap contributors · ODbL',
                                 style: TextStyle(
                                   fontSize: 11,
                                   color: Colors.black,

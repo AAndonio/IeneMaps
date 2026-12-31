@@ -71,6 +71,7 @@ flutter:
     - assets/names.json
     - assets/comuni.json
     - assets/poi.json
+    - assets/osm.bin
     - assets/posizione.png
 
   # To add assets to your application, add an assets section, like this:

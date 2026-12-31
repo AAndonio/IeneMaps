@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'gps/gps_controller.dart';
 import 'map/comuni.dart';
 import 'map/names.dart';
+import 'map/osm.dart';
 import 'map/poi.dart';
 import 'map/tile_store.dart';
 import 'ui/map_page.dart';
@@ -18,6 +19,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final support = await getApplicationSupportDirectory();
   final prefs = await SharedPreferences.getInstance();
+  final osm = await OsmArchive.load();
   final names = await loadPlaceNames(rootBundle);
   final pois = await loadPois(rootBundle);
   final comuni = await loadComuni(rootBundle);
@@ -34,6 +36,7 @@ Future<void> main() async {
         prefs: prefs,
         gps: GpsController(),
         names: names,
+        osm: osm,
       ),
     ),
   );

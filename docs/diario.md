@@ -2,6 +2,23 @@
 
 Serve a passare il lavoro da un agente all'altro. La voce più recente sta in alto. Ogni voce riporta: cosa è stato fatto, come è stato verificato, cosa resta aperto e il prossimo passo. Le decisioni stabili vanno anche nella [roadmap](roadmap.md).
 
+## 31 dicembre 2026 — M4.2 consegnata
+
+Creato `milestone/4.2-osm` dalla 4.1 su richiesta dell’utente. Previste sorgenti separate, confronto geometrico per cella e uso offline. La verifica della fluidità della 4.1 sul telefono resta aperta.
+
+Preparato `tool/build_osm.py` per estrarre celle OSM z13, ostacoli e guadi dal PBF Geofabrik. In `osm.dart` il confronto usa una griglia metrica, tre campioni per tratto di al massimo 15 m e tolleranza 5 m. Le pendenze usano solo TIFF locali, senza richieste aggiuntive.
+
+Archivio generato e controllato su 1.128 celle. I footway sono esclusi salvo indicazione esplicita di accesso per moto. Su 37 celle CTR locali il confronto ha mantenuto 453.811 m dei 907.643 m OSM. Distanze stimate, non verificate sul campo. Aggiunti selettore delle sorgenti e opzioni di visualizzazione persistenti.
+
+**Verifiche**
+- Estratto del 30 dicembre 2026. L’archivio contiene 47.379 tratti dopo il taglio ai bordi e 10.674 nodi di ostacoli e guadi. Questi conteggi precedono il confronto con la CTR.
+- Analisi pulita, 58 test superati e confronto opzionale sulle celle locali riuscito. Verificati anche pendenze con quote parziali, conservazione degli avvisi e preferenze su schermo telefonico.
+- Build release Android e Linux riuscite. Archivio OSM identico nelle due build e nel progetto. `le-iene-maps-m4.2-preview.apk` (1.0.7, codice 2005) mantiene firma e identificativo della 4.1 Preview.
+
+**Prossima verifica**
+
+Sul telefono aggiornare la Preview senza disinstallare. In modalità aereo confrontare Solo CTR, Solo OpenStreetMap e CTR + OpenStreetMap in una zona scaricata. Provare le aggiunte turchesi, i tratti paralleli, gli avvisi di accesso, la pendenza, le barriere e le etichette del fondo. Verificare anche zoom e trascinamento. Eventuali doppioni o omissioni richiedono coordinate e livello di zoom per regolare le soglie. Attendere la prova prima della milestone 5.
+
 ## 31 dicembre 2026 — M4.1, scatti durante lo zoom
 
 L’utente segnala scatti anche durante lo zoom. I pulsanti cambiano livello istantaneamente e i livelli raster ricevono ogni evento della camera. Intervento sullo stesso branch, mantenendo la selezione finale alla risoluzione prevista.
