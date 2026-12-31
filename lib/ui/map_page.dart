@@ -9,6 +9,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../core/route_plan.dart';
+import 'route_editor.dart';
 import '../gps/gps_controller.dart';
 import '../core/geo.dart';
 import '../core/slope.dart';
@@ -65,6 +67,46 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
   late bool _showTrails = _prefs.getBool('trails') ?? true;
   late bool _bySlope = _prefs.getBool('slope') ?? false;
   ZoneDraft? _draft;
+  final _plan = RoutePlan();
+  bool _editing = false;
+
+  void _editRoute() {
+    _map.rotate(0);
+    setState(() {
+      _follow = FollowMode.free;
+      _selected = null;
+      _editing = true;
+    });
+  }
+
+  void _closeRoute() => setState(() {
+    _editing = false;
+    _plan.select(null);
+  });
+
+  void _routeTap(LatLng p) {
+    final project = _map.camera.latLngToScreenOffset;
+    final at = project(p);
+    int? nearest;
+    var limit = 22.0;
+    if (!_plan.moving) {
+      for (final (i, point) in _plan.current.points.indexed) {
+        final d = (project(point.pos) - at).distance;
+        if (d < limit) {
+          nearest = i;
+          limit = d;
+        }
+      }
+    }
+    setState(() {
+      if (nearest == null) {
+        _plan.place(p);
+      } else {
+        _plan.select(_plan.selected == nearest ? null : nearest);
+      }
+    });
+  }
+
   late bool _showPois = _prefs.getBool('pois') ?? true;
   late final Set<PoiGroup> _poiGroups = {
     for (final g in PoiGroup.values)
@@ -129,8 +171,9 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
 
   void _onGps() {
     if (!mounted) return;
-    if (_draft != null) {
-      _centeredOnce = true; // la mappa è in mano a chi sceglie la zona
+    if (_editing || _draft != null) {
+      _centeredOnce =
+          true; // la mappa è in mano a chi modifica una zona o un percorso
     } else if (_gps.fix != null && !_centeredOnce) {
       _centeredOnce = true;
       _follow = FollowMode.northUp;
@@ -189,6 +232,7 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
   }
 
   void _select(SelectedPoint p) {
+    if (_editing) return;
     if (_draft != null) return;
     HapticFeedback.selectionClick();
     final cam = _map.camera;
@@ -203,6 +247,7 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
 
   /// Tocco breve: solo simboli e posizione, per non aprire nulla per sbaglio.
   void _onTap(LatLng p) {
+    if (_editing) return _routeTap(p);
     final d = _draft;
     if (d != null) {
       if (d.mode == DraftMode.comuni) d.toggleAt(p);
@@ -466,6 +511,8 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
     mainAxisSize: MainAxisSize.min,
     children: [
       if (_draft == null) ...[
+        BigButton(icon: Icons.route, label: 'Percorsi', onPressed: _editRoute),
+        const SizedBox(height: 12),
         BigButton(
           icon: Icons.download_for_offline,
           label: 'Zone offline',
@@ -518,7 +565,7 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
     if (sel == null) {
       return Align(
         alignment: _draft == null ? Alignment.bottomRight : Alignment.topRight,
-        child: _buttons(),
+        child: FittedBox(fit: BoxFit.scaleDown, child: _buttons()),
       );
     }
     final panel = PointPanel(
@@ -547,7 +594,7 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.bottomRight,
-                    child: _buttons(),
+                    child: FittedBox(fit: BoxFit.scaleDown, child: _buttons()),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -566,9 +613,10 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
           ? SystemUiOverlayStyle.dark
           : SystemUiOverlayStyle.light,
       child: PopScope(
-        canPop: _draft == null && _selected == null,
+        canPop: !_editing && _draft == null && _selected == null,
         onPopInvokedWithResult: (popped, _) {
           if (popped) return;
+          if (_editing) return _closeRoute();
           if (_draft != null) {
             _closeDraft();
           } else {
@@ -648,6 +696,7 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
                   if (_showNames) NamesLayer(names: widget.names),
                   if (_showPois && _draft == null)
                     PoiLayer(pois: widget.pois, groups: _poiGroups),
+                  if (_editing) RouteLayer(_plan),
                   if (fix != null) ...[
                     CircleLayer(
                       circles: [
@@ -725,52 +774,63 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
                     onCreate: _closeDraft,
                   ),
                 ),
-              SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Stack(
-                    children: [
-                      Align(
-                        alignment: Alignment.topLeft,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (fix != null && _draft == null)
-                              DashPanel(fix: fix, live: live),
-                            if (_message case final m?) ...[
-                              const SizedBox(height: 8),
-                              _Banner(
-                                m,
-                                onTap: _messageTappable
-                                    ? () => unawaited(_gps.resolve())
-                                    : null,
-                              ),
+              if (_editing)
+                Positioned.fill(
+                  child: RouteEditor(
+                    plan: _plan,
+                    map: _map,
+                    elevation: _elevation,
+                    refresh: () => setState(() {}),
+                    close: _closeRoute,
+                  ),
+                )
+              else
+                SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Stack(
+                      children: [
+                        Align(
+                          alignment: Alignment.topLeft,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (fix != null && _draft == null)
+                                DashPanel(fix: fix, live: live),
+                              if (_message case final m?) ...[
+                                const SizedBox(height: 8),
+                                _Banner(
+                                  m,
+                                  onTap: _messageTappable
+                                      ? () => unawaited(_gps.resolve())
+                                      : null,
+                                ),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
-                      ),
-                      const Align(
-                        alignment: Alignment.bottomLeft,
-                        child: ColoredBox(
-                          color: Color(0xAAFFFFFF),
-                          child: Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 4),
-                            child: Text(
-                              '© Regione Campania, AGEA',
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: Colors.black,
+                        const Align(
+                          alignment: Alignment.bottomLeft,
+                          child: ColoredBox(
+                            color: Color(0xAAFFFFFF),
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 4),
+                              child: Text(
+                                '© Regione Campania, AGEA',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.black,
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                      _controls(),
-                    ],
+                        _controls(),
+                      ],
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
         ),

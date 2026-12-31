@@ -27,10 +27,22 @@ String _text(XmlElement e, String tag) =>
         .firstOrNull ??
     '';
 
+double? _finiteElevation(XmlElement e) {
+  final value = double.tryParse(_text(e, "ele"));
+  return value != null && value.isFinite ? value : null;
+}
+
 LatLng? _pos(XmlElement e) {
   final la = double.tryParse(e.getAttribute('lat') ?? '');
   final lo = double.tryParse(e.getAttribute('lon') ?? '');
-  if (la == null || lo == null || la.abs() > 90 || lo.abs() > 180) return null;
+  if (la == null ||
+      lo == null ||
+      !la.isFinite ||
+      !lo.isFinite ||
+      la.abs() > 90 ||
+      lo.abs() > 180) {
+    return null;
+  }
   return LatLng(la, lo);
 }
 
@@ -53,7 +65,7 @@ GpxData parseGpx(String source) {
       if (_pos(e) case final p?)
         TrackPoint(
           p,
-          ele: double.tryParse(_text(e, 'ele')),
+          ele: _finiteElevation(e),
           time: DateTime.tryParse(_text(e, 'time')),
         ),
   ];

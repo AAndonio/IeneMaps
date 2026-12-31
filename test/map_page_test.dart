@@ -8,6 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:leiene_maps/core/geo.dart';
+import 'package:leiene_maps/map/map_source.dart';
 import 'package:leiene_maps/gps/gps_controller.dart';
 import 'package:leiene_maps/main.dart';
 import 'package:leiene_maps/map/names.dart';
@@ -17,6 +19,16 @@ import 'package:leiene_maps/ui/map_page.dart';
 import 'package:leiene_maps/ui/point_panel.dart';
 import 'package:leiene_maps/zones/zone_manager.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class EmptyStore extends TileStore {
+  EmptyStore()
+    : super(
+        Directory('/inesistente'),
+        client: MockClient((_) async => http.Response('', 404)),
+      );
+  @override
+  Future<Uint8List?> readLocal(MapSource s, TileId t) async => null;
+}
 
 class FakeGps extends GpsController {
   GpsStatus s = GpsStatus.searching;
@@ -47,6 +59,60 @@ class FakeGps extends GpsController {
 }
 
 void main() {
+  testWidgets('crea e modifica un percorso sulla mappa', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (_) async => null,
+    );
+    SharedPreferences.setMockInitialValues({});
+    final gps = FakeGps();
+    final store = EmptyStore();
+    await tester.pumpWidget(
+      LeIeneMaps(
+        home: MapPage(
+          store: store,
+          zones: ZoneManager(store, File('/inesistente/zones.json')),
+          prefs: await SharedPreferences.getInstance(),
+          gps: gps,
+        ),
+      ),
+    );
+    await tester.pump();
+    Future<void> tap(Offset at) async {
+      await tester.tapAt(at);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump();
+    }
+
+    await tester.tap(find.bySemanticsLabel('Percorsi'));
+    await tester.pump();
+    await tap(const Offset(100, 300));
+    await tap(const Offset(230, 400));
+    expect(find.bySemanticsLabel('Esporta GPX'), findsOneWidget);
+    await tap(const Offset(100, 300));
+    await tester.tap(find.bySemanticsLabel('Elimina punto'));
+    await tester.pump();
+    expect(find.bySemanticsLabel('Esporta GPX'), findsNothing);
+    await tester.tap(find.bySemanticsLabel('Annulla modifica'));
+    await tester.pump();
+    expect(find.bySemanticsLabel('Esporta GPX'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Profilo altimetrico'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(find.textContaining('Quote insufficienti'), findsOneWidget);
+    await tester.tap(find.text('Chiudi'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Chiudi percorsi'));
+    await tester.pump();
+    expect(find.bySemanticsLabel('Percorsi'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 30));
+  });
+
   testWidgets('segue il GPS e orienta la mappa alla marcia', (tester) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 2.75;

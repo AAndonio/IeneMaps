@@ -7,7 +7,7 @@ Aggiornata al 31 dicembre 2026. Una milestone inizia solo dopo che l'utente ha v
 | 1 | Mappa e GPS | Approvata |
 | 2 | Zone offline e difficoltà | Approvata |
 | 3 | Punti di interesse e quote | Approvata |
-| 4 | Percorsi | Da fare |
+| 4 | Percorsi | Consegnata, in attesa di verifica |
 | 5 | In moto | Da fare |
 | 6 | Rifinitura | Da fare |
 | 7 | Versione iOS | Da fare |
@@ -38,7 +38,7 @@ Aggiornata al 31 dicembre 2026. Una milestone inizia solo dopo che l'utente ha v
 - Profilo altimetrico
 - Importazione ed esportazione GPX
 
-Già pronti: `lib/core/gpx.dart` e `lib/map/elevation.dart`.
+La bozza rimane in memoria durante la sessione. Per conservarla, esportare il percorso in GPX prima di uscire.
 
 ## 5. In moto
 

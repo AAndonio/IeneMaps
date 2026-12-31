@@ -38,3 +38,11 @@ Se cambia la richiesta di una sorgente, va cambiato anche il suo `id` in `MapSou
 ## Quota di un punto
 
 `Elevation.at` restituisce i metri, o `null` dove il dato manca. Senza rete e fuori dalle zone scaricate lancia `TileException`.
+
+## Percorsi
+
+`MapPage` conserva la bozza `RoutePlan` e gestisce i tocchi entro 22 pixel dal vertice più vicino. L’editor sospende l’inseguimento GPS. `RouteLayer` disegna la traccia e `RouteEditor` gestisce comandi, selettore di file e profilo. La cronologia conserva al massimo 50 modifiche in memoria.
+
+`readPlans` accetta tracce e rotte GPX. L’utente sceglie una traccia alla volta. L’esportazione scrive solo il percorso corrente, con le quote e gli orari originali dei vertici invariati. I waypoint e le altre tracce del file sorgente restano fuori dal nuovo file.
+
+`sampleProfile` usa le quote importate e campiona il terreno fra vertici senza quota con un passo di almeno 30 m. L’asse orizzontale misura la distanza cumulata. Il grafico lascia interruzioni dove mancano dati e mostra i dislivelli solo con copertura completa. Il campionamento non modifica la traccia esportata.
