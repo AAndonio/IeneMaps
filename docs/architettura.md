@@ -47,6 +47,14 @@ Se cambia la richiesta di una sorgente, va cambiato anche il suo `id` in `MapSou
 
 `sampleProfile` usa le quote importate e campiona il terreno fra vertici senza quota con un passo di almeno 30 m. L’asse orizzontale misura la distanza cumulata. Il grafico lascia interruzioni dove mancano dati e mostra i dislivelli solo con copertura completa. Il campionamento non modifica la traccia esportata.
 
+## Archivio locale dei percorsi
+
+`RouteLibrary` conserva un GPX indipendente per percorso in `routes/` nella cartella dati dell’app. L’ID nel nome del file resta stabile quando si cambia il nome visualizzato. La scrittura avviene su un file temporaneo che sostituisce la copia precedente solo a operazione ultimata. All’avvio un isolate legge la raccolta, ordinata per modifica più recente. I file illeggibili sono segnalati e conservati.
+
+`RouteLibraryPage` offre ricerca, importazione di una traccia alla volta, gestione e accesso al profilo. L’editor usa una cronologia nuova per ogni apertura. Uscendo con modifiche si può salvare, scartare o continuare. I file originali restano separati. La raccolta è locale al dispositivo, senza sincronizzazione. Per una copia esterna occorre esportare un GPX.
+
+`visibleRoute` in SharedPreferences memorizza l’ID visibile. Il salvataggio dall’editor mostra la traccia. La mappa principale la disegna in viola su bordo bianco, con partenza verde e arrivo rosso. Toccando il nome si inquadra la traccia e si sospende il centraggio GPS. Nascondere il percorso conserva il file. La guida lungo il percorso è prevista nella milestone 5.
+
 ## Trascinamento e sentieri
 
 Il provider controlla le cancellazioni tra lettura e decodifica. Per la CTR raddoppia l’opacità nella copia in memoria, prima che Flutter la conservi nella cache. Il PNG su disco resta invariato. Le tile compaiono senza dissolvenza e Flutter Map precarica la corona adiacente predefinita.

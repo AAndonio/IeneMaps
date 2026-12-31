@@ -2,6 +2,20 @@
 
 Serve a passare il lavoro da un agente all'altro. La voce più recente sta in alto. Ogni voce riporta: cosa è stato fatto, come è stato verificato, cosa resta aperto e il prossimo passo. Le decisioni stabili vanno anche nella [roadmap](roadmap.md).
 
+## 31 dicembre 2026 — M4.3, archivio percorsi
+
+Creato `milestone/4.3-archivio-percorsi` dalla variante CTR. Prima della navigazione GPS, aggiungiamo una raccolta locale e la visualizzazione di un percorso sulla mappa principale.
+
+Implementato un archivio GPX nella cartella dati dell’app, con ID separati dai nomi e scrittura tramite file temporaneo. Aggiunti ricerca, importazione, rinomina, modifica, esportazione, profilo ed eliminazione con conferma. La mappa mostra un solo percorso per volta.
+
+**Verifiche**
+
+Analisi Flutter pulita, 55 test superati e build release Linux e Android riuscite. Controllati anche riavvio, aggiornamento della traccia, isolamento dei file illeggibili, ricerca, inquadratura e occultamento. La Preview 1.0.10 (2008) mantiene firma e identificativo della 1.0.9.
+
+**Prova sul telefono**
+
+Aprire Percorsi, importare un vecchio GPX e scegliere Mostra sulla mappa. Controllare il ripristino al riavvio, quindi modificare, salvare, nascondere e riaprire la traccia in modalità aereo. Il selettore nativo e la prova sul dispositivo restano da verificare prima della milestone 5.
+
 ## 31 dicembre 2026 — M4.2, sospensione OpenStreetMap
 
 Creato `milestone/4.2-ctr` per mantenere la versione con OpenStreetMap sul branch precedente. Ripristinati i soli tracciati CTR e rimosse le opzioni e i dati OSM dalla build. Mantenuti gesti, percorsi e formato delle zone offline.

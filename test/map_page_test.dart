@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:leiene_maps/core/geo.dart';
+import 'package:leiene_maps/core/route_library.dart';
 import 'package:leiene_maps/map/map_source.dart';
 import 'package:leiene_maps/gps/gps_controller.dart';
 import 'package:leiene_maps/main.dart';
@@ -16,6 +17,7 @@ import 'package:leiene_maps/map/names.dart';
 import 'package:leiene_maps/map/poi.dart';
 import 'package:leiene_maps/map/tile_store.dart';
 import 'package:leiene_maps/ui/map_page.dart';
+import 'package:leiene_maps/ui/route_editor.dart';
 import 'package:leiene_maps/ui/point_panel.dart';
 import 'package:leiene_maps/zones/zone_manager.dart';
 import 'package:leiene_maps/zones/zone_editor.dart';
@@ -76,6 +78,10 @@ void main() {
     await tester.pumpWidget(
       LeIeneMaps(
         home: MapPage(
+          routes: RouteLibrary(
+            Directory("/inesistente/routes"),
+            await SharedPreferences.getInstance(),
+          ),
           store: store,
           zones: ZoneManager(store, File('/inesistente/zones.json')),
           prefs: await SharedPreferences.getInstance(),
@@ -127,6 +133,80 @@ void main() {
     await tester.pump(const Duration(seconds: 30));
   });
 
+  testWidgets(
+    'cerca, mostra e nasconde un percorso salvato senza modificarlo',
+    (tester) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 2.75;
+      addTearDown(tester.view.reset);
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (_) async => null,
+      );
+      SharedPreferences.setMockInitialValues({});
+      final gps = FakeGps();
+      final store = EmptyStore();
+      final dir = Directory.systemTemp.createTempSync('mappa-percorsi');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final prefs = await SharedPreferences.getInstance();
+      final library = RouteLibrary(dir, prefs);
+      await tester.runAsync(() async {
+        await library.save((
+          name: 'Monte',
+          points: const [
+            TrackPoint(LatLng(40.9, 14.7)),
+            TrackPoint(LatLng(40.91, 14.72)),
+          ],
+        ));
+      });
+      library.show(library.items.single);
+      await tester.pumpWidget(
+        LeIeneMaps(
+          home: MapPage(
+            routes: library,
+            store: store,
+            zones: ZoneManager(store, File('/inesistente/zones.json')),
+            prefs: prefs,
+            gps: gps,
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('Monte'), findsOneWidget);
+      final camera = MapCamera.of(tester.element(find.byType(TileLayer).first));
+      expect(
+        library.visible!.positions.every(camera.visibleBounds.contains),
+        isTrue,
+      );
+      await tester.tap(find.byTooltip('Nascondi percorso'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Percorsi'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(EditableText), 'lago');
+      await tester.pump();
+      expect(find.text('Nessun percorso trovato.'), findsOneWidget);
+      await tester.enterText(find.byType(EditableText), 'MON');
+      await tester.pump();
+      await tester.tap(find.text('Mostra sulla mappa'));
+      await tester.pumpAndSettle();
+      expect(find.text('Monte'), findsOneWidget);
+      expect(
+        tester.widget<RouteLayer>(find.byType(RouteLayer)).editing,
+        isFalse,
+      );
+      expect(library.visible, library.items.single);
+      await tester.tap(find.text('Monte'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Nascondi percorso'));
+      await tester.pumpAndSettle();
+      expect(find.byType(RouteLayer), findsNothing);
+      expect(library.visible, isNull);
+      expect(library.items, hasLength(1));
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 30));
+    },
+  );
+
   testWidgets('crea e modifica un percorso sulla mappa', (tester) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 2.75;
@@ -141,6 +221,10 @@ void main() {
     await tester.pumpWidget(
       LeIeneMaps(
         home: MapPage(
+          routes: RouteLibrary(
+            Directory("/inesistente/routes"),
+            await SharedPreferences.getInstance(),
+          ),
           store: store,
           zones: ZoneManager(store, File('/inesistente/zones.json')),
           prefs: await SharedPreferences.getInstance(),
@@ -156,7 +240,10 @@ void main() {
     }
 
     await tester.tap(find.bySemanticsLabel('Percorsi'));
-    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.text('I miei percorsi'), findsOneWidget);
+    await tester.tap(find.text('Nuovo percorso'));
+    await tester.pumpAndSettle();
     await tap(const Offset(100, 300));
     await tap(const Offset(230, 400));
     expect(find.bySemanticsLabel('Esporta GPX'), findsOneWidget);
@@ -175,7 +262,9 @@ void main() {
     await tester.tap(find.text('Chiudi'));
     await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel('Chiudi percorsi'));
-    await tester.pump();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Scarta'));
+    await tester.pumpAndSettle();
     expect(find.bySemanticsLabel('Percorsi'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 30));
@@ -198,6 +287,10 @@ void main() {
     await tester.pumpWidget(
       LeIeneMaps(
         home: MapPage(
+          routes: RouteLibrary(
+            Directory("/inesistente/routes"),
+            await SharedPreferences.getInstance(),
+          ),
           store: store,
           zones: ZoneManager(store, File('/inesistente/zones.json')),
           prefs: await SharedPreferences.getInstance(),
@@ -261,6 +354,10 @@ void main() {
     await tester.pumpWidget(
       LeIeneMaps(
         home: MapPage(
+          routes: RouteLibrary(
+            Directory("/inesistente/routes"),
+            await SharedPreferences.getInstance(),
+          ),
           store: store,
           zones: ZoneManager(store, File('/inesistente/zones.json')),
           prefs: await SharedPreferences.getInstance(),

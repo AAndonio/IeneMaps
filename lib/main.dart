@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'core/route_library.dart';
 import 'gps/gps_controller.dart';
 import 'map/comuni.dart';
 import 'map/names.dart';
@@ -24,10 +25,13 @@ Future<void> main() async {
   final store = TileStore(Directory(p.join(support.path, 'tiles')));
   final zones = ZoneManager(store, File(p.join(support.path, 'zones.json')));
   await zones.load();
+  final routes = RouteLibrary(Directory(p.join(support.path, "routes")), prefs);
+  await routes.load();
   runApp(
     LeIeneMaps(
       home: MapPage(
         store: store,
+        routes: routes,
         zones: zones,
         comuni: comuni,
         pois: pois,

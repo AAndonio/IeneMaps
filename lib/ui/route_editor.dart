@@ -4,9 +4,11 @@ import 'dart:ui' as ui;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/geo.dart';
+import '../core/gpx.dart';
 import '../core/route_plan.dart';
 import '../map/elevation.dart';
 import '../map/map_source.dart';
@@ -16,11 +18,12 @@ import 'big_button.dart';
 const _ink = Color(0xff6a24ca);
 
 class RouteLayer extends StatelessWidget {
-  const RouteLayer(this.plan, {super.key});
-  final RoutePlan plan;
+  const RouteLayer(this.pts, {super.key, this.selected, this.editing = false});
+  final List<LatLng> pts;
+  final int? selected;
+  final bool editing;
   @override
   Widget build(BuildContext context) {
-    final pts = plan.positions;
     return IgnorePointer(
       child: Stack(
         children: [
@@ -38,24 +41,30 @@ class RouteLayer extends StatelessWidget {
             ),
           CircleLayer(
             circles: [
-              for (final (i, p) in pts.indexed)
-                if (pts.length < 250 ||
-                    i == 0 ||
-                    i == pts.length - 1 ||
-                    i == plan.selected)
-                  CircleMarker(
-                    point: p,
-                    radius: i == plan.selected ? 12 : 7,
-                    color: i == plan.selected
-                        ? Colors.amber
-                        : i == 0
-                        ? Colors.green
-                        : i == pts.length - 1
-                        ? Colors.red
-                        : _ink,
-                    borderColor: Colors.white,
-                    borderStrokeWidth: 2,
-                  ),
+              for (final i
+                  in (editing && pts.length < 250
+                      ? Iterable<int>.generate(pts.length)
+                      : <int>{
+                          if (pts.isNotEmpty) ...[0, pts.length - 1],
+                          ?selected,
+                        }))
+                CircleMarker(
+                  point: pts[i],
+                  radius: i == selected
+                      ? 12
+                      : i == 0 && pts.length > 1 && pts.first == pts.last
+                      ? 13
+                      : 7,
+                  color: i == selected
+                      ? Colors.amber
+                      : i == 0
+                      ? Colors.green
+                      : i == pts.length - 1
+                      ? Colors.red
+                      : _ink,
+                  borderColor: Colors.white,
+                  borderStrokeWidth: 2,
+                ),
             ],
           ),
         ],
@@ -64,79 +73,81 @@ class RouteLayer extends StatelessWidget {
   }
 }
 
+void _message(BuildContext context, String message) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message)));
+}
+
+Future<Plan?> pickPlan(BuildContext context) async {
+  try {
+    final file = await FilePicker.pickFile(dialogTitle: 'Importa GPX');
+    if (file == null || !context.mounted) return null;
+    final plans = readPlans(utf8.decode(await file.readAsBytes()));
+    if (!context.mounted) return null;
+    final picked = plans.length == 1
+        ? plans.first
+        : await showDialog<Plan>(
+            context: context,
+            builder: (ctx) => SimpleDialog(
+              title: const Text('Scegli una traccia'),
+              children: [
+                for (final (i, t) in plans.indexed)
+                  SimpleDialogOption(
+                    onPressed: () => Navigator.pop(ctx, t),
+                    child: Text(
+                      '${i + 1}. ${t.name} · ${t.points.length} punti',
+                    ),
+                  ),
+              ],
+            ),
+          );
+    return picked;
+  } on FormatException catch (e) {
+    if (context.mounted) _message(context, e.message);
+  } catch (_) {
+    if (context.mounted) _message(context, 'Impossibile aprire il GPX');
+  }
+  return null;
+}
+
+Future<void> exportPlan(BuildContext context, Plan current) async {
+  try {
+    final uri = await FilePicker.saveFile(
+      fileName: '${current.name.replaceAll(RegExp(r'[^\w -]'), '_')}.gpx',
+      mimeType: 'application/gpx+xml',
+      bytes: utf8.encode(
+        writeGpx(GpxData(name: current.name, tracks: [current])),
+      ),
+    );
+    if (uri != null && context.mounted) _message(context, 'GPX salvato');
+  } catch (_) {
+    if (context.mounted) _message(context, 'Impossibile salvare il GPX');
+  }
+}
+
+Future<void> showProfile(
+  BuildContext context,
+  Plan plan,
+  Elevation elevation,
+) => showDialog<void>(
+  context: context,
+  builder: (_) => _Profile(plan, elevation),
+);
+
 class RouteEditor extends StatelessWidget {
   const RouteEditor({
     super.key,
     required this.plan,
-    required this.map,
+    required this.save,
     required this.elevation,
     required this.refresh,
     required this.close,
   });
   final RoutePlan plan;
-  final MapController map;
+  final VoidCallback save;
   final Elevation elevation;
   final VoidCallback refresh, close;
-
-  void _message(BuildContext context, String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
-  }
-
-  Future<void> _open(BuildContext context) async {
-    try {
-      final file = await FilePicker.pickFile(dialogTitle: 'Importa GPX');
-      if (file == null || !context.mounted) return;
-      final plans = readPlans(utf8.decode(await file.readAsBytes()));
-      if (!context.mounted) return;
-      final picked = plans.length == 1
-          ? plans.first
-          : await showDialog<Plan>(
-              context: context,
-              builder: (ctx) => SimpleDialog(
-                title: const Text('Scegli una traccia'),
-                children: [
-                  for (final (i, t) in plans.indexed)
-                    SimpleDialogOption(
-                      onPressed: () => Navigator.pop(ctx, t),
-                      child: Text(
-                        '${i + 1}. ${t.name} · ${t.points.length} punti',
-                      ),
-                    ),
-                ],
-              ),
-            );
-      if (picked == null || !context.mounted) return;
-      plan.replace(picked);
-      refresh();
-      map.fitCamera(
-        CameraFit.bounds(
-          bounds: LatLngBounds.fromPoints(plan.positions),
-          padding: const EdgeInsets.fromLTRB(32, 110, 32, 115),
-          maxZoom: 18,
-        ),
-      );
-    } on FormatException catch (e) {
-      if (context.mounted) _message(context, e.message);
-    } catch (_) {
-      if (context.mounted) _message(context, 'Impossibile aprire il GPX');
-    }
-  }
-
-  Future<void> _save(BuildContext context) async {
-    try {
-      final uri = await FilePicker.saveFile(
-        fileName:
-            '${plan.current.name.replaceAll(RegExp(r'[^\w -]'), '_')}.gpx',
-        mimeType: 'application/gpx+xml',
-        bytes: utf8.encode(plan.export()),
-      );
-      if (uri != null && context.mounted) _message(context, 'GPX salvato');
-    } catch (_) {
-      if (context.mounted) _message(context, 'Impossibile salvare il GPX');
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -237,32 +248,24 @@ class RouteEditor extends StatelessWidget {
                       ),
                       button(Icons.delete, 'Elimina punto', plan.remove),
                     ] else ...[
-                      button(
-                        Icons.folder_open,
-                        'Importa GPX',
-                        () => _open(context),
-                      ),
                       if (n >= 2) ...[
+                        button(
+                          Icons.save,
+                          'Salva nei miei percorsi',
+                          save,
+                          active: true,
+                        ),
                         button(
                           Icons.save_alt,
                           'Esporta GPX',
-                          () => _save(context),
+                          () => exportPlan(context, plan.current),
                         ),
                         button(
                           Icons.show_chart,
                           'Profilo altimetrico',
-                          () => showDialog<void>(
-                            context: context,
-                            builder: (_) => _Profile(plan.current, elevation),
-                          ),
+                          () => showProfile(context, plan.current, elevation),
                         ),
                       ],
-                      if (n > 0)
-                        button(
-                          Icons.add_road,
-                          'Nuovo percorso',
-                          () => plan.replace((name: 'Percorso', points: [])),
-                        ),
                     ],
                   ],
                 ),

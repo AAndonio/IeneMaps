@@ -10,7 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../core/route_plan.dart';
-import 'route_editor.dart';
+import '../core/route_library.dart';
 import '../gps/gps_controller.dart';
 import '../core/geo.dart';
 import '../core/slope.dart';
@@ -30,6 +30,8 @@ import '../zones/zone_manager.dart';
 import '../zones/zones_page.dart';
 import 'big_button.dart';
 import 'point_panel.dart';
+import 'route_editor.dart';
+import 'route_library_page.dart';
 
 /// Come la mappa segue il pilota.
 enum FollowMode { free, northUp, courseUp }
@@ -38,6 +40,7 @@ class MapPage extends StatefulWidget {
   const MapPage({
     super.key,
     required this.store,
+    required this.routes,
     required this.prefs,
     required this.gps,
     required this.zones,
@@ -46,6 +49,7 @@ class MapPage extends StatefulWidget {
     this.pois = const [],
   });
   final TileStore store;
+  final RouteLibrary routes;
   final SharedPreferences prefs;
   final GpsController gps;
   final List<PlaceName> names;
@@ -68,21 +72,157 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
   late bool _showTrails = _prefs.getBool('trails') ?? true;
   late bool _bySlope = _prefs.getBool('slope') ?? false;
   ZoneDraft? _draft;
-  final _plan = RoutePlan();
+  var _plan = RoutePlan();
   bool _editing = false;
+  SavedRoute? _original;
 
-  void _editRoute() {
+  void _frameRoute(SavedRoute route) {
+    _manualCamera();
+    setState(() => _selected = null);
+    final height = _map.camera.nonRotatedSize.height;
+    _map.fitCamera(
+      CameraFit.bounds(
+        bounds: LatLngBounds.fromPoints(route.positions),
+        padding: EdgeInsets.fromLTRB(
+          32,
+          math.min(height * .32, 155),
+          _editing ? 32 : 100,
+          math.min(height * .25, 106),
+        ),
+        maxZoom: 18,
+      ),
+    );
+  }
+
+  Future<void> _openRoutes() async {
+    final choice = await Navigator.push<RouteChoice>(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            RouteLibraryPage(library: widget.routes, elevation: _elevation),
+      ),
+    );
+    if (!mounted) return;
     setState(() {
-      _follow = FollowMode.free;
+      if (choice == null) return;
       _selected = null;
-      _editing = true;
+      _follow = FollowMode.free;
+      _centeredOnce = true;
+      _editing = choice.edit;
+      if (choice.edit) {
+        _original = choice.route;
+        _plan = RoutePlan();
+        if (_original != null) _plan.current = _original!.plan;
+      } else {
+        widget.routes.show(choice.route);
+      }
+    });
+    if (choice?.route case final route?) _frameRoute(route);
+  }
+
+  Future<void> _saveRoute() async {
+    final route = await saveNamed(
+      context,
+      widget.routes,
+      _plan.current,
+      original: _original,
+    );
+    if (!mounted || route == null) return;
+    setState(() {
+      widget.routes.show(route);
+      _editing = false;
+      _original = null;
+      _plan = RoutePlan();
+    });
+    _frameRoute(route);
+  }
+
+  Future<void> _closeRoute() async {
+    final n = _plan.current.points.length;
+    final dirty = _original == null
+        ? n > 0
+        : !identical(_plan.current.points, _original!.plan.points);
+    if (dirty) {
+      final save = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Modifiche non salvate'),
+          content: Text(
+            n >= 2 ? 'Vuoi salvare il percorso prima di uscire?' : 'Servono almeno due punti per salvare. Vuoi uscire senza salvare?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Continua a modificare'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Scarta'),
+            ),
+            if (n >= 2)
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Salva'),
+              ),
+          ],
+        ),
+      );
+      if (!mounted || save == null) return;
+      if (save) return _saveRoute();
+    }
+    setState(() {
+      _editing = false;
+      _original = null;
+      _plan = RoutePlan();
     });
   }
 
-  void _closeRoute() => setState(() {
-    _editing = false;
-    _plan.select(null);
-  });
+  Widget _routeBanner(SavedRoute route) => ConstrainedBox(
+    constraints: BoxConstraints(
+      maxWidth: math.min(390, MediaQuery.sizeOf(context).width - 110),
+    ),
+    child: Material(
+      color: const Color(0xf21e1a29),
+      borderRadius: BorderRadius.circular(16),
+      child: Row(
+        children: [
+          Expanded(
+            child: InkWell(
+              onTap: () => _frameRoute(route),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 9, 0, 9),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      route.plan.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                    Text(
+                      '${route.km} km · Inquadra',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.amber),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Nascondi percorso',
+            icon: const Icon(Icons.visibility_off_outlined),
+            onPressed: () => setState(() => widget.routes.show(null)),
+          ),
+        ],
+      ),
+    ),
+  );
 
   void _routeTap(LatLng p) {
     final project = _map.camera.latLngToScreenOffset;
@@ -132,6 +272,12 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
     super.initState();
     _view = MapView.values.asNameMap()[_prefs.getString('view')] ?? MapView.ctr;
     WidgetsBinding.instance.addObserver(this);
+    if (widget.routes.visible case final saved?) {
+      _centeredOnce = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.routes.visible == saved) _frameRoute(saved);
+      });
+    }
     _gps.addListener(_onGps);
     widget.zones.addListener(_onZones);
     unawaited(_gps.start());
@@ -508,7 +654,12 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
   Widget _buttons() => Column(
     mainAxisSize: MainAxisSize.min,
     children: [
-      BigButton(icon: Icons.route, label: 'Percorsi', onPressed: _editRoute),
+      BigButton(
+        icon: Icons.route,
+        label: 'Percorsi',
+        active: widget.routes.visible != null,
+        onPressed: _openRoutes,
+      ),
       const SizedBox(height: 12),
       BigButton(
         icon: Icons.download_for_offline,
@@ -601,7 +752,7 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
         canPop: !_editing && _draft == null && _selected == null,
         onPopInvokedWithResult: (popped, _) {
           if (popped) return;
-          if (_editing) return _closeRoute();
+          if (_editing) return unawaited(_closeRoute());
           if (_draft != null) {
             _closeDraft();
           } else {
@@ -682,7 +833,14 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
                   if (_showNames) NamesLayer(names: widget.names),
                   if (_showPois && _draft == null)
                     PoiLayer(pois: widget.pois, groups: _poiGroups),
-                  if (_editing) RouteLayer(_plan),
+                  if (_editing)
+                    RouteLayer(
+                      _plan.positions,
+                      editing: true,
+                      selected: _plan.selected,
+                    )
+                  else if (_draft == null && widget.routes.visible != null)
+                    RouteLayer(widget.routes.visible!.positions),
                   if (fix != null) ...[
                     CircleLayer(
                       circles: [
@@ -764,7 +922,7 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
                 Positioned.fill(
                   child: RouteEditor(
                     plan: _plan,
-                    map: _map,
+                    save: _saveRoute,
                     elevation: _elevation,
                     refresh: () => setState(() {}),
                     close: _closeRoute,
@@ -784,6 +942,12 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
                             children: [
                               if (fix != null && _draft == null)
                                 DashPanel(fix: fix, live: live),
+                              if (_draft == null &&
+                                  _selected == null &&
+                                  widget.routes.visible != null) ...[
+                                const SizedBox(height: 6),
+                                _routeBanner(widget.routes.visible!),
+                              ],
                               if (_message case final m?) ...[
                                 const SizedBox(height: 8),
                                 _Banner(

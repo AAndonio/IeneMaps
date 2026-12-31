@@ -18,7 +18,7 @@ android {
         // Variante di prova separata per chi ha la M3 con la vecchia firma.
         val preview = System.getenv("IENE_PREVIEW") == "1"
         applicationId = if (preview) "it.leiene.maps.preview" else "it.leiene.maps"
-        manifestPlaceholders["appLabel"] = if (preview) "Le iene maps M4.2" else "Le iene maps"
+        manifestPlaceholders["appLabel"] = if (preview) "Le iene maps M4.3" else "Le iene maps"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

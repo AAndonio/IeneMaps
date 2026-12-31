@@ -10,6 +10,7 @@ Aggiornata al 31 dicembre 2026. Una milestone inizia solo dopo che l'utente ha v
 | 4 | Percorsi | Funzionalità verificate dall’utente |
 | 4.1 | Fluidità e continuità dei sentieri | Prestazioni verificate, continuità dei sentieri da confermare |
 | 4.2 | Gesti sulla mappa e tracciati CTR | Gesti verificati, versione senza OSM da provare |
+| 4.3 | I miei percorsi | Consegnata, in attesa di verifica |
 | 5 | In moto | Da fare |
 | 6 | Rifinitura | Da fare |
 | 7 | Versione iOS | Da fare |
@@ -40,7 +41,7 @@ Aggiornata al 31 dicembre 2026. Una milestone inizia solo dopo che l'utente ha v
 - Profilo altimetrico
 - Importazione ed esportazione GPX
 
-La bozza rimane in memoria durante la sessione. Per conservarla, esportare il percorso in GPX prima di uscire.
+Dalla 4.3 si può salvare il percorso nella raccolta locale ed esportarne una copia GPX.
 
 ## 4.1. Fluidità e continuità dei sentieri
 
@@ -54,6 +55,13 @@ La bozza rimane in memoria durante la sessione. Per conservarla, esportare il pe
 - Zoom e rotazione con due dita, senza pulsanti di zoom.
 - Tracciati della CTR regionale con colorazione per tipo o pendenza.
 - Integrazione OpenStreetMap sospesa su richiesta dell’utente. Il branch `milestone/4.2-osm` conserva la versione precedente.
+
+## 4.3. I miei percorsi
+
+- Creare un percorso o importare una traccia GPX. Salvarla con un nome nella raccolta locale.
+- Cercare, rinominare, modificare, esportare ed eliminare con conferma. Consultare il profilo altimetrico.
+- Mostrare un percorso alla volta sulla mappa principale, inquadrarlo e nasconderlo. Ricordare la scelta al riavvio.
+- I GPX esportati prima della 4.3 si aggiungono con Importa GPX. Le vecchie bozze non salvate erano solo in memoria.
 
 ## 5. In moto
 
