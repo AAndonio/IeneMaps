@@ -82,7 +82,7 @@ Già pronto: `lib/core/follow.dart`.
 ## 7. Versione iOS
 
 - Progetto `ios/`, oggi assente, con nome, icone e testi dei permessi di posizione
-- Lettura del GPS in Swift: `GpsController` usa il canale nativo `it.leiene.maps/gps`, che esiste solo per Android, e fuori da Android disattiva il GPS
+- Lettura del GPS in Swift: `GpsController` usa il canale nativo `it.ienemaps.app/gps`, che esiste solo per Android, e fuori da Android disattiva il GPS
 - Funzioni in moto su iOS: registrazione a schermo spento, avvisi sonori e foto
 - Workflow GitHub Actions su runner macOS: analisi, test e build senza firma, con l'IPA scaricabile come artefatto
 - Installazione su iPhone reali tramite sideloading: l'IPA viene firmato al momento dell'installazione con l'Apple ID di chi prova

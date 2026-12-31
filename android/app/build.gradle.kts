@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "it.leiene.leiene_maps"
+    namespace = "it.ienemaps.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -15,10 +15,9 @@ android {
     }
 
     defaultConfig {
-        // Variante di prova separata per chi ha la M3 con la vecchia firma.
+        // La variante di prova ha un archivio separato dalla versione ordinaria.
         val preview = System.getenv("IENE_PREVIEW") == "1"
-        applicationId = if (preview) "it.leiene.maps.preview" else "it.leiene.maps"
-        manifestPlaceholders["appLabel"] = if (preview) "Le iene maps M4.3" else "Le iene maps"
+        applicationId = if (preview) "it.ienemaps.app.preview" else "it.ienemaps.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

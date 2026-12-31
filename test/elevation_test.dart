@@ -3,10 +3,10 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:leiene_maps/core/tiff.dart';
-import 'package:leiene_maps/map/names.dart';
-import 'package:leiene_maps/map/poi.dart';
-import 'package:leiene_maps/ui/point_panel.dart';
+import 'package:ienemaps/core/tiff.dart';
+import 'package:ienemaps/map/names.dart';
+import 'package:ienemaps/map/poi.dart';
+import 'package:ienemaps/ui/point_panel.dart';
 
 void main() {
   final bytes = File('test/fixtures/dtm.tif').readAsBytesSync();

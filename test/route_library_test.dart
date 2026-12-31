@@ -3,9 +3,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:leiene_maps/core/geo.dart';
-import 'package:leiene_maps/core/route_plan.dart';
-import 'package:leiene_maps/core/route_library.dart';
+import 'package:ienemaps/core/geo.dart';
+import 'package:ienemaps/core/route_plan.dart';
+import 'package:ienemaps/core/route_library.dart';
 
 void main() {
   late Directory dir;

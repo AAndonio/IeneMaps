@@ -65,7 +65,7 @@ class GpsController extends ChangeNotifier {
   double? _heading;
   double? get heading => _heading;
 
-  static const _channel = EventChannel('it.leiene.maps/gps');
+  static const _channel = EventChannel('it.ienemaps.app/gps');
   StreamSubscription<Object?>? _sub;
   StreamSubscription<ServiceStatus>? _serviceSub;
   Timer? _stale;

@@ -108,7 +108,7 @@ String writeGpx(GpxData d) {
     'gpx',
     attributes: {
       'version': '1.1',
-      'creator': 'Le iene',
+      'creator': 'IeneMaps',
       'xmlns': 'http://www.topografix.com/GPX/1/1',
     },
     nest: () {

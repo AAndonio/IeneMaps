@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:leiene_maps/core/geo.dart';
-import 'package:leiene_maps/core/slope.dart';
+import 'package:ienemaps/core/geo.dart';
+import 'package:ienemaps/core/slope.dart';
 
 /// Linea verso nord con vertici alle distanze [m] e quote [z].
 List<TrackPoint> line(List<double> m, List<double?> z) => [

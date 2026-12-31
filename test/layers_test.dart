@@ -2,16 +2,16 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_map/flutter_map.dart';
-import 'package:leiene_maps/map/nearby.dart';
+import 'package:ienemaps/map/nearby.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:leiene_maps/core/geo.dart';
-import 'package:leiene_maps/map/map_source.dart';
-import 'package:leiene_maps/map/names.dart';
-import 'package:leiene_maps/map/tile_store.dart';
-import 'package:leiene_maps/map/trails.dart';
+import 'package:ienemaps/core/geo.dart';
+import 'package:ienemaps/map/map_source.dart';
+import 'package:ienemaps/map/names.dart';
+import 'package:ienemaps/map/tile_store.dart';
+import 'package:ienemaps/map/trails.dart';
 
 Map<String, Object> feature(int id, String tipo, List<List<double>> path) => {
   'attributes': {'objectid': id, 'tipo': tipo},

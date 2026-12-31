@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:leiene_maps/core/route_plan.dart';
+import 'package:ienemaps/core/route_plan.dart';
 
 void main() {
   const a = LatLng(41, 14), b = LatLng(41.001, 14), c = LatLng(41.002, 14);

@@ -8,19 +8,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:leiene_maps/core/geo.dart';
-import 'package:leiene_maps/core/route_library.dart';
-import 'package:leiene_maps/map/map_source.dart';
-import 'package:leiene_maps/gps/gps_controller.dart';
-import 'package:leiene_maps/main.dart';
-import 'package:leiene_maps/map/names.dart';
-import 'package:leiene_maps/map/poi.dart';
-import 'package:leiene_maps/map/tile_store.dart';
-import 'package:leiene_maps/ui/map_page.dart';
-import 'package:leiene_maps/ui/route_editor.dart';
-import 'package:leiene_maps/ui/point_panel.dart';
-import 'package:leiene_maps/zones/zone_manager.dart';
-import 'package:leiene_maps/zones/zone_editor.dart';
+import 'package:ienemaps/core/geo.dart';
+import 'package:ienemaps/core/route_library.dart';
+import 'package:ienemaps/map/map_source.dart';
+import 'package:ienemaps/gps/gps_controller.dart';
+import 'package:ienemaps/main.dart';
+import 'package:ienemaps/map/names.dart';
+import 'package:ienemaps/map/poi.dart';
+import 'package:ienemaps/map/tile_store.dart';
+import 'package:ienemaps/ui/map_page.dart';
+import 'package:ienemaps/ui/route_editor.dart';
+import 'package:ienemaps/ui/point_panel.dart';
+import 'package:ienemaps/zones/zone_manager.dart';
+import 'package:ienemaps/zones/zone_editor.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class EmptyStore extends TileStore {
@@ -76,7 +76,7 @@ void main() {
     final gps = FakeGps();
     final store = EmptyStore();
     await tester.pumpWidget(
-      LeIeneMaps(
+      IeneMaps(
         home: MapPage(
           routes: RouteLibrary(
             Directory("/inesistente/routes"),
@@ -161,7 +161,7 @@ void main() {
       });
       library.show(library.items.single);
       await tester.pumpWidget(
-        LeIeneMaps(
+        IeneMaps(
           home: MapPage(
             routes: library,
             store: store,
@@ -219,7 +219,7 @@ void main() {
     final gps = FakeGps();
     final store = EmptyStore();
     await tester.pumpWidget(
-      LeIeneMaps(
+      IeneMaps(
         home: MapPage(
           routes: RouteLibrary(
             Directory("/inesistente/routes"),
@@ -285,7 +285,7 @@ void main() {
       client: MockClient((_) async => http.Response('', 404)),
     );
     await tester.pumpWidget(
-      LeIeneMaps(
+      IeneMaps(
         home: MapPage(
           routes: RouteLibrary(
             Directory("/inesistente/routes"),
@@ -352,7 +352,7 @@ void main() {
     );
     final gps = FakeGps();
     await tester.pumpWidget(
-      LeIeneMaps(
+      IeneMaps(
         home: MapPage(
           routes: RouteLibrary(
             Directory("/inesistente/routes"),

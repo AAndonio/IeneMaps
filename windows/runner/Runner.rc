@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "it.leiene" "\0"
-            VALUE "FileDescription", "leiene_maps" "\0"
+            VALUE "CompanyName", "it.ienemaps" "\0"
+            VALUE "FileDescription", "IeneMaps" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "leiene_maps" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 it.leiene. All rights reserved." "\0"
-            VALUE "OriginalFilename", "leiene_maps.exe" "\0"
-            VALUE "ProductName", "leiene_maps" "\0"
+            VALUE "InternalName", "ienemaps" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 it.ienemaps. All rights reserved." "\0"
+            VALUE "OriginalFilename", "ienemaps.exe" "\0"
+            VALUE "ProductName", "IeneMaps" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

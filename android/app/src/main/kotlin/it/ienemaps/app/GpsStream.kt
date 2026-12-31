@@ -1,4 +1,4 @@
-package it.leiene.leiene_maps
+package it.ienemaps.app
 
 import android.content.Context
 import android.location.Location

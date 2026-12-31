@@ -1,4 +1,4 @@
-# Le iene maps
+# IeneMaps
 
 App Flutter di navigazione enduro sulla cartografia della Regione Campania.
 Android (poi iOS) per l'uso in moto, desktop (Linux, poi Windows) per pianificare.

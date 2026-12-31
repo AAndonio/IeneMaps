@@ -28,7 +28,7 @@ Future<void> main() async {
   final routes = RouteLibrary(Directory(p.join(support.path, "routes")), prefs);
   await routes.load();
   runApp(
-    LeIeneMaps(
+    IeneMaps(
       home: MapPage(
         store: store,
         routes: routes,
@@ -43,13 +43,13 @@ Future<void> main() async {
   );
 }
 
-class LeIeneMaps extends StatelessWidget {
-  const LeIeneMaps({super.key, required this.home});
+class IeneMaps extends StatelessWidget {
+  const IeneMaps({super.key, required this.home});
   final Widget home;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'Le iene maps',
+    title: 'IeneMaps',
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
       colorScheme: ColorScheme.fromSeed(

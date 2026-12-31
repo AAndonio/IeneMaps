@@ -2,6 +2,12 @@
 
 Serve a passare il lavoro da un agente all'altro. La voce più recente sta in alto. Ogni voce riporta: cosa è stato fatto, come è stato verificato, cosa resta aperto e il prossimo passo. Le decisioni stabili vanno anche nella [roadmap](roadmap.md).
 
+## 31 dicembre 2026 — Rinomina in IeneMaps
+
+Aggiornati il nome Android, i titoli Flutter, Linux e Windows, i metadati Windows e il campo creator dei nuovi GPX. Su richiesta aggiornati anche il pacchetto Dart e gli eseguibili (`ienemaps`), il namespace Kotlin e gli ID Android e Linux (`it.ienemaps.app`), la Preview (`it.ienemaps.app.preview`) e il canale GPS (`it.ienemaps.app/gps`). Le vecchie installazioni e i relativi dati rimangono separati.
+
+Analisi pulita, 55 test superati e build release Linux e Android riuscite. Verificati nome, attività di avvio, firma e identificativo della Preview `IeneMaps-1.0.11.apk` (2009). Windows aggiornato nei sorgenti, non compilato. Per conservare percorsi della vecchia app esportarli in GPX prima di disinstallarla.
+
 ## 31 dicembre 2026 — M4.3, archivio percorsi
 
 Creato `milestone/4.3-archivio-percorsi` dalla variante CTR. Prima della navigazione GPS, aggiungiamo una raccolta locale e la visualizzazione di un percorso sulla mappa principale.

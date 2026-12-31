@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:leiene_maps/core/follow.dart';
-import 'package:leiene_maps/core/geo.dart';
-import 'package:leiene_maps/core/gpx.dart';
-import 'package:leiene_maps/gps/gps_controller.dart';
+import 'package:ienemaps/core/follow.dart';
+import 'package:ienemaps/core/geo.dart';
+import 'package:ienemaps/core/gpx.dart';
+import 'package:ienemaps/gps/gps_controller.dart';
 
 void main() {
   test('distanza, direzione e tile', () {

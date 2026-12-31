@@ -4,7 +4,7 @@ import 'dart:ui';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:leiene_maps/map/zoom_updates.dart';
+import 'package:ienemaps/map/zoom_updates.dart';
 
 void main() {
   testWidgets('zoom raggruppato per sorgente, fine gesto e pan immediati', (

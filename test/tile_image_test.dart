@@ -7,10 +7,10 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:leiene_maps/core/geo.dart';
-import 'package:leiene_maps/map/map_source.dart';
-import 'package:leiene_maps/map/store_tile_provider.dart';
-import 'package:leiene_maps/map/tile_store.dart';
+import 'package:ienemaps/core/geo.dart';
+import 'package:ienemaps/map/map_source.dart';
+import 'package:ienemaps/map/store_tile_provider.dart';
+import 'package:ienemaps/map/tile_store.dart';
 
 /// PNG diviso in quattro quadranti colorati.
 Future<Uint8List> quadrants(List<int> argb) async {
