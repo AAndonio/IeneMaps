@@ -20,7 +20,7 @@ Priorità: funzionamento offline e GPS del telefono.
 
 ## Comandi
 
-Flutter è in `~/development/flutter/bin`.
+Serve Flutter 3.50.4 (Dart 3.14.4), installato con `fvm install 3.50.4` in `~/fvm/versions/3.50.4/bin`. Non è nel `PATH`: aggiungerlo o usare il percorso completo. La versione `stable` di `fvm` è troppo vecchia.
 
 ```sh
 flutter analyze
@@ -40,9 +40,12 @@ flutter build apk --release --target-platform android-arm64
 - `flutter_map` esporta un proprio `Path`: per disegnare usare `ui.Path`.
 - Non modificare a mano i JSON in `assets/`: si rigenerano con `tool/`.
 - Prima di consegnare, `flutter analyze` e `flutter test` devono passare.
+- **Documentare durante lo sviluppo**, non alla fine: ogni passo importante va riportato in `docs/`, così che un altro agente possa continuare senza la conversazione. Stato e decisioni nella roadmap, struttura nell'architettura, avanzamento e problemi aperti nel [diario](docs/diario.md).
+- A inizio lavoro leggere la roadmap e l'ultima voce del diario.
 
 ## Documenti
 
 - [Roadmap](docs/roadmap.md): milestone, stato e decisioni prese
 - [Architettura](docs/architettura.md): flusso dei dati, archivio offline, pendenze
 - [Dati](docs/dati.md): servizi del portale regionale e generazione degli asset
+- [Diario](docs/diario.md): passi svolti, verifiche fatte e punto da cui riprendere

@@ -1,0 +1,25 @@
+# Diario di sviluppo
+
+Serve a passare il lavoro da un agente all'altro. La voce più recente sta in alto. Ogni voce riporta: cosa è stato fatto, come è stato verificato, cosa resta aperto e il prossimo passo. Le decisioni stabili vanno anche nella [roadmap](roadmap.md).
+
+## 31 dicembre 2026: presa in carico del progetto
+
+**Fatto**
+- Letti documenti, avvio, schermata della mappa e moduli già pronti per i percorsi. Nessuna modifica al codice.
+- Aggiunti questo diario e la regola di documentare durante lo sviluppo in `AGENTS.md`.
+- Installato Flutter 3.50.4 con `fvm` e corretto il percorso in `AGENTS.md`: le versioni già presenti (3.47.6 e 3.29.2) hanno un Dart troppo vecchio per `^3.14.4`.
+- Incluso `pubspec.lock` in git, con un'eccezione in `.gitignore`: tutte le macchine usano le stesse versioni delle dipendenze.
+
+**Verifiche**
+- `flutter analyze`: nessun problema.
+- `flutter test`: 40 test superati.
+- Non provati: compilazione per Linux e Android, avvio dell'app.
+
+**Aperto**
+- La milestone 3 attende la verifica dell'utente (`le-iene-maps-m3.apk`).
+
+**Prossimo passo**
+- Dopo l'approvazione della milestone 3, la 4 (Percorsi). Punti di partenza:
+  - `lib/core/gpx.dart`: lettura e scrittura GPX.
+  - `lib/map/elevation.dart`: quota di un punto; `densify` e `climb` in `lib/core/geo.dart` servono al profilo altimetrico.
+  - `lib/zones/zone_draft.dart` e `zone_editor.dart`: modello da seguire per una modalità di modifica dentro `MapPage`.
