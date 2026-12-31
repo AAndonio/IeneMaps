@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter_map/flutter_map.dart';
+import 'package:leiene_maps/map/nearby.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -21,6 +23,53 @@ Map<String, Object> feature(int id, String tipo, List<List<double>> path) => {
 void main() {
   const p = LatLng(40.93, 14.70);
   final cell = tileAt(p, 13);
+
+  test(
+    'sentiero visibile anche se la cella di partenza esce dallo schermo',
+    () {
+      final east = TileId(cell.z, cell.x + 1, cell.y);
+      final edge = (cell.x + 1) * 360 / (1 << cell.z) - 180;
+      final body = jsonEncode({
+        'features': [
+          feature(42, '22130600', [
+            [edge - .001, 40.93],
+            [edge + .001, 40.93],
+          ]),
+        ],
+      });
+      final a = parseTrails([body], cell);
+      final b = parseTrails([body], east);
+      expect(b.single.kind, TrailKind.path);
+      expect(b.single.points, a.single.points);
+      expect(b.single.sections, isNotEmpty);
+      expect(uniqueTrails([...a, ...b]), hasLength(1));
+      expect(uniqueTrails(b), hasLength(1));
+    },
+  );
+
+  test('trascinamento: selezione identica, meno scansioni regionali', () {
+    final names = parsePlaceNames(File('assets/names.json').readAsStringSync());
+    var scans = 0, candidates = 0;
+    final nearby = Nearby<PlaceName>((n) {
+      scans++;
+      return n.pos;
+    });
+    for (var i = 0; i < 100; i++) {
+      final lon = 14.7 + i * .0004;
+      final b = LatLngBounds(LatLng(40.9, lon), LatLng(40.95, lon + .04));
+      final local = nearby.candidates(names, b);
+      candidates += local.length;
+      expect(
+        local.where((n) => b.contains(n.pos)),
+        names.where((n) => b.contains(n.pos)),
+      );
+    }
+    expect(scans + candidates, lessThan(names.length * 10));
+    printOnFailure(
+      'Visite: ${scans + candidates} invece di ${names.length * 100}',
+    );
+    expect(nearby.candidates([], LatLngBounds(p, p)), isEmpty);
+  });
 
   test('i segmenti consecutivi si uniscono, ai bivi no', () {
     const a = LatLng(0, 0), b = LatLng(0, 1), c = LatLng(0, 2);

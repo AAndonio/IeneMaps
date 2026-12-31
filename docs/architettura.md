@@ -46,3 +46,11 @@ Se cambia la richiesta di una sorgente, va cambiato anche il suo `id` in `MapSou
 `readPlans` accetta tracce e rotte GPX. L’utente sceglie una traccia alla volta. L’esportazione scrive solo il percorso corrente, con le quote e gli orari originali dei vertici invariati. I waypoint e le altre tracce del file sorgente restano fuori dal nuovo file.
 
 `sampleProfile` usa le quote importate e campiona il terreno fra vertici senza quota con un passo di almeno 30 m. L’asse orizzontale misura la distanza cumulata. Il grafico lascia interruzioni dove mancano dati e mostra i dislivelli solo con copertura completa. Il campionamento non modifica la traccia esportata.
+
+## Trascinamento e sentieri
+
+Il provider controlla le cancellazioni tra lettura e decodifica. Per la CTR raddoppia l’opacità nella copia in memoria, prima che Flutter la conservi nella cache. Il PNG su disco resta invariato. Le tile compaiono senza dissolvenza e Flutter Map precarica la corona adiacente predefinita.
+
+`Nearby` mantiene gli elementi di un rettangolo più grande della vista. Nomi e POI conservano ordine e controlli di visibilità a ogni fotogramma. Il rettangolo si rinnova quando la vista ne esce, quando si ingrandisce molto o quando cambia la lista sorgente.
+
+Dallo zoom 13 tutte le categorie di tracciati sono visibili. I tratti interni a una cella vengono uniti come prima. I tratti a cavallo dei bordi restano disponibili in ciascuna cella che li contiene. Prima di disegnare le linee, `uniqueTrails` elimina le copie usando l’identificativo ArcGIS e l’indice del tratto. Sono sufficienti i dati già scaricati.

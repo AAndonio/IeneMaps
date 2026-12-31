@@ -4,6 +4,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import 'nearby.dart';
+
 /// Tipi di toponimo, in ordine di precedenza quando non c'è posto per tutti.
 /// L'ordine corrisponde ai codici in assets/names.json.
 enum PlaceKind {
@@ -56,6 +58,7 @@ class NamesLayer extends StatefulWidget {
 }
 
 class _NamesLayerState extends State<NamesLayer> {
+  final _nearby = Nearby<PlaceName>((n) => n.pos);
   final _cache = <PlaceName, _Label>{};
 
   @override
@@ -73,7 +76,7 @@ class _NamesLayerState extends State<NamesLayer> {
     final b = camera.visibleBounds;
     final placed = <Rect>[];
     final labels = <(_Label, Offset)>[];
-    for (final n in widget.names) {
+    for (final n in _nearby.candidates(widget.names, b)) {
       if (camera.zoom < n.kind.minZoom || camera.zoom > n.kind.maxZoom) {
         continue;
       }

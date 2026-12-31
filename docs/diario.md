@@ -2,6 +2,35 @@
 
 Serve a passare il lavoro da un agente all'altro. La voce più recente sta in alto. Ogni voce riporta: cosa è stato fatto, come è stato verificato, cosa resta aperto e il prossimo passo. Le decisioni stabili vanno anche nella [roadmap](roadmap.md).
 
+## 31 dicembre 2026 — Milestone 4.1, trascinamento offline
+
+Creato `milestone/4.1-prestazioni` dalla M4. Il provider decodifica anche dopo una lettura locale annullata. Il filtro CTR è applicato durante il disegno e nomi e POI riesaminano gli elenchi regionali a ogni movimento. Flutter Map precarica già una corona di tile.
+
+Corrette la soglia separata dei sentieri e la perdita di tratti fra celle. Il filtro CTR viene applicato prima della cache e le richieste annullate interrompono il lavoro fra le fasi di decodifica.
+
+**Verifiche**
+- Analisi Flutter pulita, 49 test superati e build release Linux e Android riuscite. Test aggiunti per lettura annullata, opacità, attraversamento delle celle e selezione dei nomi.
+- Con 100 spostamenti simulati sugli stessi 4.400 nomi, circa 11.700 elementi esaminati invece di 440.000. Identici nomi visibili. La misura riguarda solo la selezione, non i tempi di rendering.
+- `tool/build_preview.sh` produce `le-iene-maps-m4.1-preview.apk`. Verificati firma e ID uguali alla M4 Preview, codice versione 2003 anziché 2002.
+
+**Prova sul telefono ancora aperta**
+
+Aggiornare la M4 Preview senza disinstallarla. In modalità aereo trascinare due volte la stessa area in vista combinata e confrontare con i singoli livelli. Ingrandire da 13 a 17 e tornare indietro su un sentiero noto, sia per tipo sia per pendenza. Sotto 13 il livello vettoriale resta nascosto. Attendere la verifica prima di iniziare la milestone 5.
+
+## 31 dicembre 2026 — Verifica dei percorsi e fluidità della mappa
+
+L’utente conferma creazione, salvataggio, esportazione e importazione GPX e profilo altimetrico.
+
+Con CTR e ortofoto insieme il trascinamento rallenta anche offline. Da misurare sul telefono a zoom fisso, confrontando i livelli singoli con la vista combinata e ripetendo lo stesso tragitto. Verificare le decodifiche delle tile già uscite dallo schermo e il costo del filtro CTR. Causa ancora da confermare.
+
+## 31 dicembre 2026 — Installazione Android della M4
+
+La M3 e la M4 originali hanno firme diverse e il codice versione scende da 2001 a 1. Per aggiornare in sede serve la chiave originale della M3 e un codice versione superiore.
+
+Creato `tool/build_preview.sh` per generare `le-iene-maps-m4-preview.apk` con ID separato `it.leiene.maps.preview`, versione 1.0.4 (2002). La M3 conserva i dati. Le zone della versione di prova vanno scaricate separatamente. La build ordinaria mantiene il nome e ID originali.
+
+Verificati firma APK, manifest e librerie ARM64, ARM a 32 bit e x86_64. Telefono non collegato ad ADB, installazione da confermare.
+
 ## 31 dicembre 2026 — Milestone 4 consegnata
 
 Creato `milestone/4-percorsi` da `main`. L’editor usa la mappa esistente e i moduli GPX e quote.

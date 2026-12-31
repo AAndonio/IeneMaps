@@ -4,6 +4,8 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'nearby.dart';
+
 enum PoiGroup {
   water('Acqua'),
   fuel('Carburante'),
@@ -111,10 +113,16 @@ Poi? poiAt(MapCamera camera, List<Poi> pois, Set<PoiGroup> groups, Offset tap) {
 }
 
 /// Simboli sempre dritti, anche con la mappa ruotata.
-class PoiLayer extends StatelessWidget {
+class PoiLayer extends StatefulWidget {
   const PoiLayer({super.key, required this.pois, required this.groups});
   final List<Poi> pois;
   final Set<PoiGroup> groups;
+  @override
+  State<PoiLayer> createState() => _PoiLayerState();
+}
+
+class _PoiLayerState extends State<PoiLayer> {
+  final _nearby = Nearby<Poi>((p) => p.pos);
 
   @override
   Widget build(BuildContext context) {
@@ -122,7 +130,14 @@ class PoiLayer extends StatelessWidget {
     return IgnorePointer(
       child: CustomPaint(
         size: Size.infinite,
-        painter: _PoiPainter(visiblePois(camera, pois, groups), camera.zoom),
+        painter: _PoiPainter(
+          visiblePois(
+            camera,
+            _nearby.candidates(widget.pois, camera.visibleBounds),
+            widget.groups,
+          ),
+          camera.zoom,
+        ),
       ),
     );
   }

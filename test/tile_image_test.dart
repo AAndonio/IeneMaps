@@ -32,7 +32,60 @@ Future<int> centre(ui.Image i) async {
   return d.getUint32((128 * 256 + 128) * 4); // RGBA
 }
 
+class PendingStore extends TileStore {
+  PendingStore() : super(Directory('/inesistente'));
+  final read = Completer<Uint8List?>();
+  @override
+  Future<Uint8List?> readLocal(MapSource s, TileId t) => read.future;
+}
+
 void main() {
+  testWidgets('annullamento durante la lettura evita la decodifica', (
+    tester,
+  ) async {
+    final store = PendingStore();
+    final cancel = Completer<void>();
+    final provider = StoreTileImage(
+      store,
+      MapSource.ctr,
+      const TileId(15, 100, 200),
+      cancel.future,
+    );
+    var decodes = 0;
+    provider.loadImage(provider, (buffer, {getTargetSize}) {
+      decodes++;
+      throw StateError('decodifica non richiesta');
+    });
+    cancel.complete();
+    await tester.pump();
+    store.read.complete(Uint8List(20));
+    await tester.pump();
+    expect(decodes, 0);
+  });
+
+  testWidgets('CTR in cache con opacità doppia e colori invariati', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final store = PendingStore();
+      store.read.complete(await quadrants(List.filled(4, 0x4000FF00)));
+      final provider = StoreTileImage(
+        store,
+        MapSource.ctr,
+        const TileId(15, 101, 200),
+        Completer<void>().future,
+      );
+      final result = Completer<ImageInfo>();
+      final stream = provider.resolve(ImageConfiguration.empty);
+      final listener = ImageStreamListener((info, _) => result.complete(info));
+      stream.addListener(listener);
+      final info = await result.future.timeout(const Duration(seconds: 5));
+      stream.removeListener(listener);
+      expect(await centre(info.image), 0x00800080);
+      info.dispose();
+    });
+  });
+
   testWidgets('offline si ingrandisce il livello superiore, nel punto giusto', (
     tester,
   ) async {

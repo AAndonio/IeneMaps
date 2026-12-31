@@ -7,7 +7,8 @@ Aggiornata al 31 dicembre 2026. Una milestone inizia solo dopo che l'utente ha v
 | 1 | Mappa e GPS | Approvata |
 | 2 | Zone offline e difficoltà | Approvata |
 | 3 | Punti di interesse e quote | Approvata |
-| 4 | Percorsi | Consegnata, in attesa di verifica |
+| 4 | Percorsi | Funzionalità verificate dall’utente |
+| 4.1 | Fluidità e continuità dei sentieri | Consegnata, in attesa di verifica |
 | 5 | In moto | Da fare |
 | 6 | Rifinitura | Da fare |
 | 7 | Versione iOS | Da fare |
@@ -39,6 +40,12 @@ Aggiornata al 31 dicembre 2026. Una milestone inizia solo dopo che l'utente ha v
 - Importazione ed esportazione GPX
 
 La bozza rimane in memoria durante la sessione. Per conservarla, esportare il percorso in GPX prima di uscire.
+
+## 4.1. Fluidità e continuità dei sentieri
+
+- Ridurre il lavoro durante il trascinamento offline con CTR e ortofoto.
+- Mostrare sentieri e mulattiere dallo zoom 13, anche quando il punto iniziale esce dalle celle caricate.
+- Verificare su telefono la fluidità e i passaggi tra livelli di zoom, anche con la colorazione per pendenza.
 
 ## 5. In moto
 

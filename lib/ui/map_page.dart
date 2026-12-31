@@ -664,8 +664,8 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
                   for (final s in _view.sources)
                     TileLayer(
                       key: ValueKey(s),
+                      tileDisplay: const TileDisplay.instantaneous(),
                       tileBuilder: switch (s) {
-                        MapSource.ctr => _boldCtr,
                         MapSource.relief => _softRelief,
                         _ => null,
                       },
@@ -838,19 +838,6 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
     );
   }
 }
-
-/// I tratti della CTR sono semitrasparenti e al sole sbiadiscono: si
-/// raddoppia l'opacità, lasciando invariati i colori.
-Widget _boldCtr(BuildContext context, Widget tile, TileImage image) =>
-    ColorFiltered(
-      colorFilter: const ColorFilter.matrix([
-        1, 0, 0, 0, 0, //
-        0, 1, 0, 0, 0, //
-        0, 0, 1, 0, 0, //
-        0, 0, 0, 2, 0, //
-      ]),
-      child: tile,
-    );
 
 /// Rilievo schiarito e in tono caldo, perché nomi e tracce risaltino.
 Widget _softRelief(BuildContext context, Widget tile, TileImage image) =>

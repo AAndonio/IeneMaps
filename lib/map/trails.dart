@@ -50,6 +50,7 @@ enum TrailKind {
 
 /// Un tracciato con i suoi tratti per pendenza (vuoti per le strade asfaltate).
 typedef TrailLine = ({
+  (Object, int)? sharedId,
   TrailKind kind,
   List<LatLng> points,
   List<GradeSection> sections,
@@ -104,10 +105,15 @@ bool _isPartial(Uint8List b) {
 List<TrailLine> _parse((List<Uint8List>, TileId) input) =>
     parseTrails(input.$1.map(utf8.decode), input.$2);
 
-/// Estrae i tracciati che iniziano dentro [cell]. Quelli a cavallo di più celle
-/// arrivano in tutte: assegnarli a una sola evita di disegnarli due volte.
+/// I tratti interni si possono unire. Quelli che attraversano più celle
+/// conservano la propria identità anche quando la cella iniziale esce di vista.
 List<TrailLine> parseTrails(Iterable<String> bodies, TileId cell) {
-  final seen = <Object?>{};
+  final seen = <Object>{};
+  final crossing = <TrailLine>[];
+  final west = cell.x * 360 / (1 << cell.z) - 180;
+  final east = (cell.x + 1) * 360 / (1 << cell.z) - 180;
+  final north = tileLatitude(cell);
+  final south = tileLatitude(TileId(cell.z, cell.x, cell.y + 1));
   final byKind = {for (final k in TrailKind.values) k: <List<TrackPoint>>[]};
   for (final body in bodies) {
     final json = jsonDecode(body) as Map<String, dynamic>;
@@ -116,8 +122,9 @@ List<TrailLine> parseTrails(Iterable<String> bodies, TileId cell) {
           (f as Map<String, dynamic>)['attributes'] as Map<String, dynamic>;
       final kind = TrailKind.fromCode('${a['tipo']}');
       final paths = (f['geometry'] as Map<String, dynamic>?)?['paths'];
-      if (kind == null || paths == null || !seen.add(a['objectid'])) continue;
-      for (final p in paths as List<dynamic>) {
+      final id = a['objectid'] ?? jsonEncode(paths);
+      if (kind == null || paths == null || !seen.add(id)) continue;
+      for (final (index, p) in (paths as List<dynamic>).indexed) {
         final pts = [
           for (final c in (p as List<dynamic>).cast<List<dynamic>>())
             TrackPoint(
@@ -125,20 +132,49 @@ List<TrailLine> parseTrails(Iterable<String> bodies, TileId cell) {
               ele: _elevation(c),
             ),
         ];
-        if (pts.length > 1 && tileAt(pts.first.pos, cell.z) == cell) {
+        if (pts.length < 2) continue;
+        final positions = [for (final t in pts) t.pos];
+        final b = LatLngBounds.fromPoints(positions);
+        if (b.north < south ||
+            b.south > north ||
+            b.west > east ||
+            b.east < west) {
+          continue;
+        }
+        if (b.north >= north ||
+            b.south <= south ||
+            b.west <= west ||
+            b.east >= east) {
+          crossing.add((
+            sharedId: (id as Object, index),
+            kind: kind,
+            points: positions,
+            sections: kind == TrailKind.paved ? const [] : gradeSections(pts),
+          ));
+        } else {
           byKind[kind]!.add(pts);
         }
       }
     }
   }
   return [
+    ...crossing,
     for (final e in byKind.entries)
       for (final l in stitch(e.value, (p) => p.pos))
         (
+          sharedId: null,
           kind: e.key,
           points: [for (final p in l) p.pos],
           sections: e.key == TrailKind.paved ? const [] : gradeSections(l),
         ),
+  ];
+}
+
+List<TrailLine> uniqueTrails(Iterable<TrailLine> lines) {
+  final seen = <(Object, int)>{};
+  return [
+    for (final l in lines)
+      if (l.sharedId == null || seen.add(l.sharedId!)) l,
   ];
 }
 
@@ -244,7 +280,8 @@ class _TrailsLayerState extends State<TrailsLayer> {
       }
       setState(() => _lines = null);
     } on TileCancelled {
-      // Uscita dallo schermo: si ricaricherà se torna visibile.
+      // Il gesto può aver già riportato la cella in vista.
+      if (mounted && _wanted.contains(c)) setState(() {});
     } catch (_) {
       if (!mounted) return;
       _retry ??= Timer(const Duration(seconds: 20), () {
@@ -275,14 +312,11 @@ class _TrailsLayerState extends State<TrailsLayer> {
     final width = (2.2 + (step - 13) * .9).clamp(2.2, 7.0);
     if (_lines == null || _linesWidth != width) {
       _linesWidth = width;
+      final lines = uniqueTrails([for (final c in _wanted) ...?_cells[c]]);
       _lines = [
-        // I sentieri sotto, le strade sopra.
         for (final k in TrailKind.values.reversed)
-          // Da lontano solo le strade: con i sentieri è un groviglio.
-          if (step >= 14 || k.dashes == null)
-            for (final c in _wanted)
-              for (final l in _cells[c] ?? const <TrailLine>[])
-                if (l.kind == k) ..._polylines(l, width * k.widthFactor),
+          for (final l in lines)
+            if (l.kind == k) ..._polylines(l, width * k.widthFactor),
       ];
     }
     return PolylineLayer(polylines: _lines!, simplificationTolerance: .5);

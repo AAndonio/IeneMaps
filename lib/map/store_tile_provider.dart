@@ -69,13 +69,37 @@ class StoreTileImage extends ImageProvider<StoreTileImage> {
         if (!loaded) evict();
       }),
     );
+    void checkCancelled() {
+      if (cancelled) throw const TileCancelled();
+    }
+
     Future<ui.Image> image(Uint8List b) async {
-      final codec = await decode(await ui.ImmutableBuffer.fromUint8List(b));
+      checkCancelled();
+      final buffer = await ui.ImmutableBuffer.fromUint8List(b);
+      if (cancelled) {
+        buffer.dispose();
+        throw const TileCancelled();
+      }
+      final codec = await decode(buffer);
       try {
-        return (await codec.getNextFrame()).image;
+        checkCancelled();
+        final frame = (await codec.getNextFrame()).image;
+        if (cancelled) {
+          frame.dispose();
+          throw const TileCancelled();
+        }
+        return frame;
       } finally {
         codec.dispose();
       }
+    }
+
+    void publish(ui.Image frame) {
+      if (cancelled) {
+        frame.dispose();
+        throw const TileCancelled();
+      }
+      out.show(source == MapSource.ctr ? _boldCtr(frame) : frame);
     }
 
     try {
@@ -84,22 +108,46 @@ class StoreTileImage extends ImageProvider<StoreTileImage> {
         for (var up = 1; up <= _maxUp && up <= tile.z && !cancelled; up++) {
           final b = await store.readLocal(source, tile.ancestor(up));
           if (b == null) continue;
-          out.show(await _crop(await image(b), up));
+          publish(await _crop(await image(b), up));
           preview = true;
           break;
         }
+        checkCancelled();
         bytes = await store.get(source, tile, cancelled: () => cancelled);
       }
-      out.show(await image(bytes));
+      publish(await image(bytes));
       loaded = true;
     } on TileCancelled {
-      evict();
+      // La callback di annullamento ha già rimosso la vecchia richiesta.
+      if (!cancelled) evict();
     } catch (e, s) {
+      if (cancelled) return;
       // Fuori dalla cache, così un nuovo tentativo è possibile.
       evict();
       if (!preview) out.reportError(exception: e, stack: s, silent: true);
     } finally {
       alive.dispose();
+    }
+  }
+
+  /// Raddoppia l’opacità una sola volta prima della cache di Flutter.
+  /// L’immagine sul disco rimane invariata.
+  ui.Image _boldCtr(ui.Image from) {
+    final recorder = ui.PictureRecorder();
+    final paint = ui.Paint()
+      ..colorFilter = const ui.ColorFilter.matrix([
+        1, 0, 0, 0, 0, //
+        0, 1, 0, 0, 0, //
+        0, 0, 1, 0, 0, //
+        0, 0, 0, 2, 0, //
+      ]);
+    ui.Canvas(recorder).drawImage(from, ui.Offset.zero, paint);
+    final picture = recorder.endRecording();
+    try {
+      return picture.toImageSync(from.width, from.height);
+    } finally {
+      picture.dispose();
+      from.dispose();
     }
   }
 
