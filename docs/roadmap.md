@@ -8,8 +8,8 @@ Aggiornata al 31 dicembre 2026. Una milestone inizia solo dopo che l'utente ha v
 | 2 | Zone offline e difficoltà | Approvata |
 | 3 | Punti di interesse e quote | Approvata |
 | 4 | Percorsi | Funzionalità verificate dall’utente |
-| 4.1 | Fluidità e continuità dei sentieri | Consegnata, in attesa di verifica |
-| 4.2 | Sentieri OpenStreetMap e CTR | Consegnata, in attesa di verifica |
+| 4.1 | Fluidità e continuità dei sentieri | Prestazioni verificate, continuità dei sentieri da confermare |
+| 4.2 | Gesti sulla mappa e tracciati CTR | Gesti verificati, versione senza OSM da provare |
 | 5 | In moto | Da fare |
 | 6 | Rifinitura | Da fare |
 | 7 | Versione iOS | Da fare |
@@ -47,15 +47,13 @@ La bozza rimane in memoria durante la sessione. Per conservarla, esportare il pe
 - Ridurre il lavoro durante il trascinamento offline con CTR e ortofoto.
 - Accorpare i caricamenti durante lo zoom continuo.
 - Mostrare sentieri e mulattiere dallo zoom 13, anche quando il punto iniziale esce dalle celle caricate.
-- Verificare su telefono la fluidità e i passaggi tra livelli di zoom, anche con la colorazione per pendenza.
+- Fluidità confermata dall’utente. Resta da controllare la continuità dei sentieri ai cambi di zoom.
 
-## 4.2. Sentieri OpenStreetMap e CTR
+## 4.2. Gesti sulla mappa e tracciati CTR
 
 - Zoom e rotazione con due dita, senza pulsanti di zoom.
-- Selezione tra CTR, OpenStreetMap e combinazione delle due reti, indipendente dallo sfondo.
-- Confronto per cella, priorità alla geometria regionale e opzione per evidenziare in turchese le aggiunte OSM.
-- Ostacoli e guadi da zoom 15, etichette del fondo facoltative da zoom 16. Le restrizioni OSM note sono segnalate anche sui tratti coincidenti.
-- Verificare su telefono le diramazioni, la fluidità, le pendenze e il funzionamento in modalità aereo. La mappa non certifica l’accesso in moto.
+- Tracciati della CTR regionale con colorazione per tipo o pendenza.
+- Integrazione OpenStreetMap sospesa su richiesta dell’utente. Il branch `milestone/4.2-osm` conserva la versione precedente.
 
 ## 5. In moto
 

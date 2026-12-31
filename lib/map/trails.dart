@@ -2,14 +2,13 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../core/geo.dart';
 import '../core/slope.dart';
 import 'map_source.dart';
-import 'osm.dart';
 import 'tile_store.dart';
 
 /// Tipi di tracciato, ciascuno con colore e tratto propri: si distinguono
@@ -221,20 +220,7 @@ List<List<T>> stitch<T>(List<List<T>> lines, LatLng Function(T) pos) {
 
 /// Disegna sterrati, mulattiere e sentieri nell'area visibile.
 class TrailsLayer extends StatefulWidget {
-  const TrailsLayer({
-    super.key,
-    required this.store,
-    this.bySlope = false,
-    this.archive,
-    this.source = TrailSource.ctr,
-    this.highlight = false,
-    this.restrictions = true,
-    this.barriers = true,
-    this.surfaces = false,
-  });
-  final OsmArchive? archive;
-  final TrailSource source;
-  final bool highlight, restrictions, barriers, surfaces;
+  const TrailsLayer({super.key, required this.store, this.bySlope = false});
   final TileStore store;
 
   /// Colora sterrati e sentieri per difficoltà anziché per tipo.
@@ -251,34 +237,6 @@ class _TrailsLayerState extends State<TrailsLayer> {
   static const _maxCells = 48;
   final _cells = <TileId, List<TrailLine>>{};
   final _loading = <TileId>{};
-  final _osm = <TileId, OsmCell>{};
-  final _processing = <TileId>{};
-  final _fallback = <TileId>{};
-
-  // Mostra subito i dati locali anche se la CTR tarda o non è disponibile.
-  // Al suo arrivo si ripete il confronto, fuori dal thread della mappa.
-  Future<void> _process(TileId c) async {
-    final ctr = _cells[c];
-    try {
-      final result = await loadOsm(widget.archive!, c, widget.store, [
-        for (final line in ctr ?? const <TrailLine>[]) line.points,
-      ], widget.bySlope);
-      if (!mounted || !identical(ctr, _cells[c])) return;
-      _osm[c] = result;
-    } catch (e) {
-      debugPrint('Errore OSM $c: $e');
-      _osm[c] = emptyOsm;
-    } finally {
-      _processing.remove(c);
-      if (mounted) {
-        if (_osm.length > _maxCells) {
-          _osm.removeWhere((key, _) => !_wanted.contains(key));
-        }
-        setState(() => _lines = null);
-      }
-    }
-  }
-
   var _wanted = <TileId>{};
   Timer? _retry, _resize;
   double? _pendingWidth;
@@ -288,11 +246,7 @@ class _TrailsLayerState extends State<TrailsLayer> {
   @override
   void didUpdateWidget(TrailsLayer old) {
     super.didUpdateWidget(old);
-    if (old.bySlope != widget.bySlope ||
-        old.highlight != widget.highlight ||
-        old.restrictions != widget.restrictions) {
-      _lines = null;
-    }
+    if (old.bySlope != widget.bySlope) _lines = null;
   }
 
   @override
@@ -304,45 +258,23 @@ class _TrailsLayerState extends State<TrailsLayer> {
 
   void _request(Set<TileId> wanted) {
     if (!setEquals(wanted, _wanted)) {
-      _fallback.removeWhere((c) => !wanted.contains(c));
       _wanted = wanted;
       _lines = null;
     }
     for (final c in wanted) {
-      if (widget.source != TrailSource.osm &&
-          !_cells.containsKey(c) &&
-          _loading.add(c)) {
-        unawaited(_load(c));
-      }
-      if ((widget.source == TrailSource.osm ||
-              _cells.containsKey(c) ||
-              _fallback.contains(c)) &&
-          widget.source != TrailSource.ctr &&
-          widget.archive != null &&
-          !_osm.containsKey(c) &&
-          _processing.length < 3 &&
-          _processing.add(c)) {
-        unawaited(_process(c));
-      }
+      if (!_cells.containsKey(c) && _loading.add(c)) unawaited(_load(c));
     }
   }
 
   Future<void> _load(TileId c) async {
     try {
-      if (widget.source == TrailSource.combined &&
-          !await widget.store.fileFor(MapSource.trails, c).exists()) {
-        if (!mounted || !_wanted.contains(c)) return;
-        setState(() => _fallback.add(c));
-      }
       final lines = await loadTrails(
         widget.store,
         c,
         cancelled: () => !mounted || !_wanted.contains(c),
       );
       if (!mounted) return;
-      _fallback.remove(c);
       _cells[c] = lines;
-      if (lines.isNotEmpty) _osm.remove(c);
       if (_cells.length > _maxCells) {
         _cells.removeWhere(
           (k, _) => _cells.length > _maxCells && !_wanted.contains(k),
@@ -354,9 +286,6 @@ class _TrailsLayerState extends State<TrailsLayer> {
       if (mounted && _wanted.contains(c)) setState(() {});
     } catch (_) {
       if (!mounted) return;
-      if (widget.source == TrailSource.combined && _wanted.contains(c)) {
-        setState(() => _fallback.add(c));
-      }
       _retry ??= Timer(const Duration(seconds: 20), () {
         _retry = null;
         if (mounted) setState(() {});
@@ -401,130 +330,12 @@ class _TrailsLayerState extends State<TrailsLayer> {
       _linesWidth = width;
       final lines = uniqueTrails([for (final c in _wanted) ...?_cells[c]]);
       _lines = [
-        for (final c in _wanted)
-          for (final way in _osm[c]?.ways ?? const <OsmWay>[])
-            ..._osmLines(way, width),
         for (final k in TrailKind.values.reversed)
           for (final l in lines)
             if (l.kind == k) ..._polylines(l, width * k.widthFactor),
-        if (widget.restrictions)
-          for (final c in _wanted)
-            for (final line in _osm[c]?.warnings ?? const <List<LatLng>>[])
-              Polyline(
-                points: line,
-                color: const Color(0xffbf002e),
-                strokeWidth: 3,
-                borderColor: Colors.white,
-                borderStrokeWidth: 1,
-                pattern: StrokePattern.dashed(segments: const [9, 6]),
-              ),
       ];
     }
-    final paths = PolylineLayer(
-      polylines: _lines!,
-      simplificationTolerance: .5,
-    );
-    if (_osm.isEmpty ||
-        camera.zoom < 15 ||
-        !(widget.barriers || widget.surfaces)) {
-      return paths;
-    }
-    return Stack(
-      children: [
-        paths,
-        IgnorePointer(
-          child: MarkerLayer(
-            markers: [
-              for (final c in _wanted) ...[
-                if (widget.surfaces && camera.zoom >= 16)
-                  for (final w in _osm[c]?.ways ?? const <OsmWay>[])
-                    if (w.surface.isNotEmpty &&
-                        b.contains(w.points[w.points.length ~/ 2]))
-                      Marker(
-                        point: w.points[w.points.length ~/ 2],
-                        width: 88,
-                        height: 21,
-                        rotate: true,
-                        child: Center(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: Colors.black87,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                              ),
-                              child: Text(
-                                surfaceName(w.surface),
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 11,
-                                ),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                if (widget.barriers)
-                  for (final m in _osm[c]?.marks ?? const <OsmMark>[])
-                    if (b.contains(m.pos))
-                      Marker(
-                        point: m.pos,
-                        width: 24,
-                        height: 24,
-                        rotate: true,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: m.kind == 'ford'
-                                ? Colors.blue
-                                : Colors.deepOrange,
-                            border: Border.all(color: Colors.white, width: 1.5),
-                          ),
-                          child: Icon(
-                            m.kind == 'ford' ? Icons.water : Icons.fence,
-                            color: Colors.white,
-                            size: 16,
-                          ),
-                        ),
-                      ),
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Iterable<Polyline> _osmLines(OsmWay way, double width) sync* {
-    final kind = switch (way.kind) {
-      'track' => TrailKind.dirtRoad,
-      'bridleway' => TrailKind.muleTrack,
-      _ => TrailKind.path,
-    };
-    final w = width * kind.widthFactor;
-    const accent = Color(0xff007e91);
-    if (widget.bySlope) {
-      for (final s in way.sections) {
-        yield _polyline(
-          kind,
-          s.points,
-          gradeColor(s.grade),
-          widget.highlight ? accent : gradeCasing(s.grade),
-          w,
-        );
-      }
-    } else {
-      yield _polyline(
-        kind,
-        way.points,
-        widget.highlight ? accent : kind.color,
-        kind.casing,
-        w,
-      );
-    }
+    return PolylineLayer(polylines: _lines!, simplificationTolerance: .5);
   }
 
   Iterable<Polyline> _polylines(TrailLine l, double w) sync* {

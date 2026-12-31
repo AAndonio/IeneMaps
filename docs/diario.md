@@ -2,6 +2,14 @@
 
 Serve a passare il lavoro da un agente all'altro. La voce più recente sta in alto. Ogni voce riporta: cosa è stato fatto, come è stato verificato, cosa resta aperto e il prossimo passo. Le decisioni stabili vanno anche nella [roadmap](roadmap.md).
 
+## 31 dicembre 2026 — M4.2, sospensione OpenStreetMap
+
+Creato `milestone/4.2-ctr` per mantenere la versione con OpenStreetMap sul branch precedente. Ripristinati i soli tracciati CTR e rimosse le opzioni e i dati OSM dalla build. Mantenuti gesti, percorsi e formato delle zone offline.
+
+L’utente conferma il funzionamento dei gesti e i miglioramenti delle prestazioni. La conferma precede la prova della nuova versione senza OSM.
+
+Analisi pulita, 51 test superati e build release Linux e Android riuscite. Verificata l’assenza di `osm.bin` nei pacchetti. La Preview 1.0.9 (2007) mantiene identificativo e firma della 1.0.8.
+
 ## 31 dicembre 2026 — M4.2, gesti sulla mappa
 
 Rimossi i comandi di zoom e la relativa animazione. Abilitata la rotazione a due dita. La navigazione manuale sospende l’inseguimento GPS e la selezione offline usa i quattro angoli del riquadro ruotato.

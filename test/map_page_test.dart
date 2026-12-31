@@ -13,8 +13,6 @@ import 'package:leiene_maps/map/map_source.dart';
 import 'package:leiene_maps/gps/gps_controller.dart';
 import 'package:leiene_maps/main.dart';
 import 'package:leiene_maps/map/names.dart';
-import 'package:leiene_maps/map/osm.dart';
-import 'package:leiene_maps/map/trails.dart';
 import 'package:leiene_maps/map/poi.dart';
 import 'package:leiene_maps/map/tile_store.dart';
 import 'package:leiene_maps/ui/map_page.dart';
@@ -62,60 +60,6 @@ class FakeGps extends GpsController {
 }
 
 void main() {
-  testWidgets('scelta sorgente e preferenze OSM su telefono', (tester) async {
-    tester.view.physicalSize = const Size(1080, 2340);
-    tester.view.devicePixelRatio = 2.75;
-    addTearDown(tester.view.reset);
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (_) async => null,
-    );
-    SharedPreferences.setMockInitialValues({'zoom': 11.0});
-    final archive = await tester.runAsync(
-      () async => OsmArchive(File('assets/osm.bin').readAsBytesSync()),
-    );
-    final gps = FakeGps();
-    final store = EmptyStore();
-    await tester.pumpWidget(
-      LeIeneMaps(
-        home: MapPage(
-          store: store,
-          osm: archive,
-          zones: ZoneManager(store, File('/inesistente/zones.json')),
-          prefs: await SharedPreferences.getInstance(),
-          gps: gps,
-        ),
-      ),
-    );
-    await tester.pump();
-    TrailsLayer layer() => tester.widget<TrailsLayer>(find.byType(TrailsLayer));
-    expect(layer().source, TrailSource.combined);
-    await tester.tap(find.bySemanticsLabel('Tipo di mappa'));
-    await tester.pumpAndSettle();
-    Future<void> tapOption(String label) async {
-      final item = find.text(label);
-      await tester.ensureVisible(item);
-      await tester.pumpAndSettle();
-      await tester.tap(item);
-      await tester.pumpAndSettle();
-    }
-
-    await tapOption('Evidenzia aggiunte OSM');
-    expect(layer().highlight, isTrue);
-    await tapOption('Solo CTR');
-    expect(layer().source, TrailSource.ctr);
-    expect(find.text('Avvisi di accesso'), findsNothing);
-    await tapOption('Solo OpenStreetMap');
-    expect(layer().source, TrailSource.osm);
-    await tapOption('Fondo dei tratti OSM');
-    expect(layer().surfaces, isTrue);
-    final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString('trailSource'), 'osm');
-    expect(prefs.getBool('osmSurfaces'), isTrue);
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 30));
-  });
-
   testWidgets('zoom e rotazione a due dita senza pulsanti e sgancio dal GPS', (
     tester,
   ) async {

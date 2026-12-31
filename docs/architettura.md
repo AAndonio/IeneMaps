@@ -60,13 +60,3 @@ Dallo zoom 13 tutte le categorie di tracciati sono visibili. I tratti interni a 
 Due dita permettono di ingrandire, ridurre e ruotare la mappa anche nello stesso gesto. Un gesto manuale interrompe l’inseguimento GPS. Con una posizione disponibile, il comando di centratura ripristina il nord in alto. Per il download offline si usa il rettangolo geografico che racchiude i quattro angoli della selezione.
 
 `zoomUpdates` mantiene una coda separata per ogni livello raster. Durante lo zoom e la rotazione invia l’ultima vista ogni 90 ms. La fine del gesto e il trascinamento a scala costante aggiornano subito i caricamenti. Flutter Map continua a scalare le immagini disponibili. Lo spessore dei sentieri si aggiorna dopo 110 ms senza cambi di fascia, salvo quando servono nuove geometrie.
-
-## Sovrapposizione OSM
-
-`OsmArchive` mantiene l’archivio compresso regionale e legge solo i blocchi z13 necessari. `TrailsLayer` esegue al massimo tre elaborazioni OSM contemporanee. La modalità Solo OpenStreetMap evita le richieste vettoriali alla CTR. Lo sfondo è indipendente. In modalità combinata, se il file CTR manca, la mappa può mostrare prima i tracciati OSM e rifare il confronto all’arrivo della CTR.
-
-`decodeOsm` lavora in un isolate. `TrailMatcher` indicizza gli spigoli CTR su una griglia di 40 m. Suddivide i segmenti OSM in intervalli di al massimo 15 m e verifica il 15%, il 50% e l’85% di ciascun intervallo. Scarta l’intervallo se tutti e tre i punti trovano segmenti CTR entro circa 5 m con direzioni compatibili entro circa 20 gradi, anche a verso invertito. Due vie parallele molto vicine possono confondersi. La vista Solo OpenStreetMap permette di controllare l’originale. I risultati restano in memoria, senza riscrivere gli archivi.
-
-Il tratteggio rosso mostra indicazioni restrittive o condizionali OSM anche sui tratti coincidenti. Non valuta orari, permessi, ordinanze né segnaletica. I dati di accesso mancanti non equivalgono a un consenso. Il calcolo della pendenza usa i TIFF locali di livello 14. Nei tratti privi di quote compare il grigio. Le etichette del fondo riguardano i tratti OSM visualizzati.
-
-Per confrontare un campione di dati locali, impostare `IENE_TEST_TILES` sul percorso dell’archivio `tiles` ed eseguire `flutter test test/osm_test.dart -r expanded`. Il confronto opzionale misura le lunghezze geometriche prima e dopo il filtro sulle celle disponibili.
