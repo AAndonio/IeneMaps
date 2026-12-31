@@ -1,0 +1,40 @@
+# Architettura
+
+## Flusso dei dati
+
+```
+portale regionale ─> TileStore ─> disco (tiles/)
+                         ├─> StoreTileProvider ─> CTR, ortofoto, rilievo
+                         ├─> trails.dart ─> strade e sentieri
+                         ├─> elevation.dart ─> quota di un punto
+                         └─< ZoneManager (download delle zone)
+assets/*.json ─> nomi, comuni, punti di interesse
+```
+
+`main.dart` crea gli oggetti e li passa a `MapPage`: non c'è un framework per lo stato.
+
+## Archivio delle tile
+
+`TileStore` legge prima dal disco e usa la rete solo per ciò che manca, salvando il risultato. Mappa e zone offline condividono lo stesso archivio, nella cartella dati dell'app:
+
+- `tiles/<sorgente>/<z>/<x>/<y>.<estensione>`: un file per tile
+- `zones.json`: elenco e stato delle zone
+
+Le richieste contemporanee sono limitate per sorgente, perché il portale si satura facilmente. `MapSource.accepts` controlla il contenuto: il portale può restituire un errore anche con codice 200.
+
+Se cambia la richiesta di una sorgente, va cambiato anche il suo `id` in `MapSource`: altrimenti l'app rilegge dal disco i dati vecchi.
+
+## Zone offline
+
+- Una zona è un insieme di celle di circa 900 m (`ZoneArea`), ricavate da comuni o da un riquadro.
+- `Zone.levels` definisce le sorgenti e i livelli di zoom da scaricare.
+- `ZoneManager` scarica una zona alla volta e riprende da solo quando torna la rete.
+- Se una nuova versione richiede più dati, all'avvio le zone complete tornano in coda per scaricarli.
+
+## Pendenza
+
+`lib/core/slope.dart` divide ogni sterrato o sentiero in tratti di difficoltà omogenea, usando la quota dei vertici della CTR. La pendenza è misurata su 40 m, e le brevi pause tra due rampe vengono assorbite per evitare colori intermittenti. Le soglie si cambiano nell'enum `Grade`.
+
+## Quota di un punto
+
+`Elevation.at` restituisce i metri, o `null` dove il dato manca. Senza rete e fuori dalle zone scaricate lancia `TileException`.
