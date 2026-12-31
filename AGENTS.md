@@ -1,7 +1,7 @@
 # Le iene maps
 
 App Flutter di navigazione enduro sulla cartografia della Regione Campania.
-Android per l'uso in moto, desktop (Linux, poi Windows) per pianificare.
+Android (poi iOS) per l'uso in moto, desktop (Linux, poi Windows) per pianificare.
 Priorità: funzionamento offline e GPS del telefono.
 
 ## Struttura

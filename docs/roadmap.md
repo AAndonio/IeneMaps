@@ -10,6 +10,7 @@ Aggiornata al 31 dicembre 2026. Una milestone inizia solo dopo che l'utente ha v
 | 4 | Percorsi | Da fare |
 | 5 | In moto | Da fare |
 | 6 | Rifinitura | Da fare |
+| 7 | Versione iOS | Da fare |
 
 ## 1. Mappa e GPS
 
@@ -55,6 +56,25 @@ Già pronto: `lib/core/follow.dart`.
 - Firma definitiva dell'APK (oggi usa la chiave di debug)
 - Verifica della licenza delle ortofoto prima di distribuire l'app
 
+## 7. Versione iOS
+
+- Progetto `ios/`, oggi assente, con nome, icone e testi dei permessi di posizione
+- Lettura del GPS in Swift: `GpsController` usa il canale nativo `it.leiene.maps/gps`, che esiste solo per Android, e fuori da Android disattiva il GPS
+- Funzioni in moto su iOS: registrazione a schermo spento, avvisi sonori e foto
+- Workflow GitHub Actions su runner macOS: analisi, test e build senza firma, con l'IPA scaricabile come artefatto
+- Installazione su iPhone reali tramite sideloading: l'IPA viene firmato al momento dell'installazione con l'Apple ID di chi prova
+- Guida in `docs/` per scaricare, installare e rinnovare l'app
+
+Da tenere presente:
+
+- Firma per le prove: Apple ID gratuito con SideStore. Dura 7 giorni e si rinnova dal telefono; il rinnovo automatico può saltare, quindi va controllato prima di ogni uscita. Non disinstallare l'app per rinnovarla: si perdono zone e percorsi salvati.
+- Se l'app va al gruppo: account Apple Developer (99 $ l'anno), con firma valida fino a 1 anno e fino a 100 iPhone registrati. TestFlight è più comodo, ma ogni build scade dopo 90 giorni.
+- Nessuna credenziale Apple nel repository o nei segreti di GitHub: la firma avviene fuori dalla build.
+- Il repository è pubblico, quindi i runner standard di GitHub, macOS compreso, sono gratuiti. Se diventasse privato, il piano gratuito coprirebbe circa 190 minuti macOS al mese ([tariffe](https://docs.github.com/en/billing/reference/actions-runner-pricing), dicembre 2026).
+- Build avviata a mano o su tag, non a ogni push. Gli IPA prodotti sono scaricabili da chiunque abbia un account GitHub.
+
+Da decidere all'inizio della milestone: versione minima di iOS e iPhone disponibili per le prove.
+
 ## Da verificare su un telefono reale
 
 - Rotazione della iena in movimento: l'emulatore non fornisce una direzione attendibile
@@ -65,4 +85,5 @@ Già pronto: `lib/core/follow.dart`.
 - Percorsi solo manuali, nessun calcolo automatico.
 - Le zone offline le sceglie l'utente.
 - Il desktop serve a pianificare.
+- iOS: build con GitHub Actions e prove su dispositivi reali tramite sideloading (SideStore), senza App Store. Account Apple a pagamento solo se l'app va al gruppo.
 - Google Maps escluso, sia come sfondo sia come pulsante "Apri in Google Maps".

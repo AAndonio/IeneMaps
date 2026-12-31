@@ -9,6 +9,7 @@ Serve a passare il lavoro da un agente all'altro. La voce più recente sta in al
 - Aggiunti questo diario e la regola di documentare durante lo sviluppo in `AGENTS.md`.
 - Installato Flutter 3.50.4 con `fvm` e corretto il percorso in `AGENTS.md`: le versioni già presenti (3.47.6 e 3.29.2) hanno un Dart troppo vecchio per `^3.14.4`.
 - Incluso `pubspec.lock` in git, con un'eccezione in `.gitignore`: tutte le macchine usano le stesse versioni delle dipendenze.
+- Aggiunta alla roadmap la milestone 7, versione iOS, su richiesta dell'utente. Solo pianificata: nessun file iOS o workflow creato. Scelti SideStore per le prove e l'account Apple a pagamento solo se l'app va al gruppo.
 
 **Verifiche**
 - `flutter analyze`: nessun problema.
