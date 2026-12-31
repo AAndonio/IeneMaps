@@ -44,6 +44,7 @@ La bozza rimane in memoria durante la sessione. Per conservarla, esportare il pe
 ## 4.1. Fluidità e continuità dei sentieri
 
 - Ridurre il lavoro durante il trascinamento offline con CTR e ortofoto.
+- Rendere graduale lo zoom con i pulsanti e accorpare i caricamenti durante lo zoom continuo.
 - Mostrare sentieri e mulattiere dallo zoom 13, anche quando il punto iniziale esce dalle celle caricate.
 - Verificare su telefono la fluidità e i passaggi tra livelli di zoom, anche con la colorazione per pendenza.
 

@@ -54,3 +54,9 @@ Il provider controlla le cancellazioni tra lettura e decodifica. Per la CTR radd
 `Nearby` mantiene gli elementi di un rettangolo più grande della vista. Nomi e POI conservano ordine e controlli di visibilità a ogni fotogramma. Il rettangolo si rinnova quando la vista ne esce, quando si ingrandisce molto o quando cambia la lista sorgente.
 
 Dallo zoom 13 tutte le categorie di tracciati sono visibili. I tratti interni a una cella vengono uniti come prima. I tratti a cavallo dei bordi restano disponibili in ciascuna cella che li contiene. Prima di disegnare le linee, `uniqueTrails` elimina le copie usando l’identificativo ArcGIS e l’indice del tratto. Sono sufficienti i dati già scaricati.
+
+## Zoom
+
+I pulsanti animano il cambio di scala per 180 ms, rispettano la preferenza di sistema per la riduzione del movimento e sommano i tocchi consecutivi. Un gesto manuale interrompe l’animazione.
+
+`zoomUpdates` mantiene una coda separata per ogni livello raster. Durante lo zoom invia l’ultima vista ogni 90 ms. La fine del gesto e il trascinamento a scala costante aggiornano subito i caricamenti. Flutter Map continua a scalare le immagini disponibili. Lo spessore dei sentieri si aggiorna dopo 110 ms senza cambi di fascia, salvo quando servono nuove geometrie.

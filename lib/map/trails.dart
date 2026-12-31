@@ -238,7 +238,8 @@ class _TrailsLayerState extends State<TrailsLayer> {
   final _cells = <TileId, List<TrailLine>>{};
   final _loading = <TileId>{};
   var _wanted = <TileId>{};
-  Timer? _retry;
+  Timer? _retry, _resize;
+  double? _pendingWidth;
   List<Polyline>? _lines;
   double? _linesWidth;
 
@@ -250,6 +251,7 @@ class _TrailsLayerState extends State<TrailsLayer> {
 
   @override
   void dispose() {
+    _resize?.cancel();
     _retry?.cancel();
     super.dispose();
   }
@@ -310,7 +312,21 @@ class _TrailsLayerState extends State<TrailsLayer> {
     // Più spesse avvicinandosi, a scatti di mezzo livello.
     final step = (camera.zoom * 2).round() / 2;
     final width = (2.2 + (step - 13) * .9).clamp(2.2, 7.0);
-    if (_lines == null || _linesWidth != width) {
+    // Mantiene la proiezione delle linee durante i passaggi intermedi.
+    // Nuove celle e cambi di modalità restano immediati.
+    if (_lines != null && width != _linesWidth) {
+      if (_pendingWidth != width) {
+        _pendingWidth = width;
+        _resize?.cancel();
+        _resize = Timer(const Duration(milliseconds: 110), () {
+          setState(() => _lines = null);
+        });
+      }
+    } else {
+      _resize?.cancel();
+      _pendingWidth = null;
+    }
+    if (_lines == null) {
       _linesWidth = width;
       final lines = uniqueTrails([for (final c in _wanted) ...?_cells[c]]);
       _lines = [

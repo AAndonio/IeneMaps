@@ -59,6 +59,52 @@ class FakeGps extends GpsController {
 }
 
 void main() {
+  testWidgets('zoom animato, tocchi consecutivi e interruzione manuale', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (_) async => null,
+    );
+    SharedPreferences.setMockInitialValues({});
+    final gps = FakeGps();
+    final store = EmptyStore();
+    await tester.pumpWidget(
+      LeIeneMaps(
+        home: MapPage(
+          store: store,
+          zones: ZoneManager(store, File('/inesistente/zones.json')),
+          prefs: await SharedPreferences.getInstance(),
+          gps: gps,
+        ),
+      ),
+    );
+    await tester.pump();
+    double zoom() =>
+        MapCamera.of(tester.element(find.byType(TileLayer).first)).zoom;
+    final start = zoom();
+    await tester.tap(find.bySemanticsLabel('Ingrandisci'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(zoom(), inExclusiveRange(start, start + 1));
+    await tester.tap(find.bySemanticsLabel('Ingrandisci'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(zoom(), start + 2);
+    await tester.tap(find.bySemanticsLabel('Riduci'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 40));
+    await tester.drag(find.byType(FlutterMap), const Offset(60, 0));
+    final interrupted = zoom();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(zoom(), interrupted);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 30));
+  });
+
   testWidgets('crea e modifica un percorso sulla mappa', (tester) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 2.75;

@@ -22,6 +22,7 @@ import '../map/poi.dart';
 import '../map/store_tile_provider.dart';
 import '../map/tile_store.dart';
 import '../map/trails.dart';
+import '../map/zoom_updates.dart';
 import '../zones/zone.dart';
 import '../zones/zone_draft.dart';
 import '../zones/zone_editor.dart';
@@ -56,10 +57,17 @@ class MapPage extends StatefulWidget {
   State<MapPage> createState() => _MapPageState();
 }
 
-class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
+class _MapPageState extends State<MapPage>
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   static const _minZoom = 8.0, _maxZoom = 20.0;
 
   final _map = MapController();
+  late final _zoomAnimation = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 180),
+  )..addListener(_animateZoom);
+  double _zoomStart = 0, _zoomTarget = 0;
+
   late final _providers = {
     for (final s in MapSource.values) s: StoreTileProvider(widget.store, s),
   };
@@ -147,6 +155,7 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
     _draft?.dispose();
     _errorTimer?.cancel();
     _retry.close();
+    _zoomAnimation.dispose();
     _map.dispose();
     super.dispose();
   }
@@ -299,7 +308,19 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
   }
 
   void _zoomBy(double d) {
-    final z = (_map.camera.zoom + d).clamp(_minZoom, _maxZoom);
+    _zoomStart = _map.camera.zoom;
+    final base = _zoomAnimation.isAnimating ? _zoomTarget : _zoomStart;
+    _zoomTarget = (base + d).clamp(_minZoom, _maxZoom);
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _zoomAnimation.value = 1;
+    } else {
+      _zoomAnimation.forward(from: 0);
+    }
+  }
+
+  void _animateZoom() {
+    final t = Curves.easeOutCubic.transform(_zoomAnimation.value);
+    final z = ui.lerpDouble(_zoomStart, _zoomTarget, t)!;
     if (_follow == FollowMode.free || _gps.fix == null) {
       _map.move(_map.camera.center, z);
     } else {
@@ -649,6 +670,7 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
                   onLongPress: (_, p) => _select(SelectedPoint(p)),
                   onSecondaryTap: (_, p) => _select(SelectedPoint(p)),
                   onPositionChanged: (_, gesture) {
+                    if (gesture) _zoomAnimation.stop();
                     if (_failed.isNotEmpty) {
                       WidgetsBinding.instance.addPostFrameCallback(
                         (_) => _checkErrors(),
@@ -665,6 +687,7 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
                     TileLayer(
                       key: ValueKey(s),
                       tileDisplay: const TileDisplay.instantaneous(),
+                      tileUpdateTransformer: zoomUpdates,
                       tileBuilder: switch (s) {
                         MapSource.relief => _softRelief,
                         _ => null,

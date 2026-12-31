@@ -2,6 +2,14 @@
 
 Serve a passare il lavoro da un agente all'altro. La voce più recente sta in alto. Ogni voce riporta: cosa è stato fatto, come è stato verificato, cosa resta aperto e il prossimo passo. Le decisioni stabili vanno anche nella [roadmap](roadmap.md).
 
+## 31 dicembre 2026 — M4.1, scatti durante lo zoom
+
+L’utente segnala scatti anche durante lo zoom. I pulsanti cambiano livello istantaneamente e i livelli raster ricevono ogni evento della camera. Intervento sullo stesso branch, mantenendo la selezione finale alla risoluzione prevista.
+
+Implementata una transizione di 180 ms sui pulsanti. Durante lo zoom le richieste raster vengono raggruppate su finestre di 90 ms e le variazioni di spessore dei sentieri vengono differite di 110 ms.
+
+Analisi pulita, 51 test superati e build release Linux e Android riuscite. `le-iene-maps-m4.1-zoom-preview.apk` (1.0.6, codice 2004) mantiene firma e identificativo della Preview 2003. Da verificare sul telefono in modalità aereo con CTR e ortofoto, usando sia due dita sia i pulsanti. Nessuna misurazione dei tempi dei fotogrammi sul dispositivo.
+
 ## 31 dicembre 2026 — Milestone 4.1, trascinamento offline
 
 Creato `milestone/4.1-prestazioni` dalla M4. Il provider decodifica anche dopo una lettura locale annullata. Il filtro CTR è applicato durante il disegno e nomi e POI riesaminano gli elenchi regionali a ogni movimento. Flutter Map precarica già una corona di tile.
